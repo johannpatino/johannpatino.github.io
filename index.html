@@ -48,9 +48,41 @@
       .blink,
       .blink2,
       .scrollcue {
-        1 animation: none !important;
+        animation: none !important;
         opacity: 1;
       }
+    }
+
+    /* ── LITE TIER (html.lite) ── set by the GPU probe in the script when WebGL is running on a
+       CPU rasteriser (hardware acceleration off / blocklisted GPU). The canvas repaints every
+       frame, so anything that samples or blends what's *behind* it — backdrop blurs, the
+       soft-light grain — has to be recomputed every frame too. Cheap on a GPU, brutal on a
+       CPU. Here they're swapped for a touch more opacity, which reads the same at a glance.
+       Everything else (gradients, shadows, glows, animations) rasterises once and stays. */
+    html.lite .intro,
+    html.lite .card,
+    html.lite .cv-card,
+    html.lite .terminal,
+    html.lite .modal-overlay,
+    html.lite .lightbox-overlay,
+    html.lite .lang-btn,
+    html.lite .to-top {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+
+    html.lite .card {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(255, 255, 255, 0.76));
+    }
+
+    html.lite .cv-card,
+    html.lite .lang-btn:not(:hover),
+    html.lite .to-top:not(:hover) {
+      background: rgba(255, 255, 255, 0.9);
+    }
+
+    html.lite body::after {
+      display: none;
     }
 
     body {
@@ -1441,22 +1473,93 @@
     const CAM_DIST = 6;
     camera.position.z = CAM_DIST;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setClearColor(0x000000, 0);
+    // ── GPU probe ── With hardware acceleration off (or the GPU blocklisted) browsers fall
+    // back to a CPU rasteriser (SwiftShader / llvmpipe). A context requested with
+    // failIfMajorPerformanceCaveat refuses to come up on those, so null here = software GL.
+    // In that case every pixel is CPU work, so we start at a lower resolution, skip MSAA and
+    // flip the `lite` class that drops the per-frame CSS blur/blend passes (see the CSS).
+    const softwareGL = (() => {
+      try {
+        const c = document.createElement('canvas');
+        const opt = { failIfMajorPerformanceCaveat: true };
+        const gl = c.getContext('webgl2', opt) || c.getContext('webgl', opt);
+        if (!gl) return true;
+        const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+        const name = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : '';
+        const lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+        return /swiftshader|llvmpipe|softpipe|software|microsoft basic render/i.test(name);
+      } catch (e) { return false; }
+    })();
+    if (softwareGL) document.documentElement.classList.add('lite');
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: !softwareGL,              // MSAA is ~free on a GPU but doubles raster work on a CPU
+      // The sky + ground planes cover the whole frame, so the canvas is never see-through.
+      // Declaring it opaque lets the browser skip blending it over the page every frame
+      // (and skip painting what's underneath it entirely).
+      alpha: false,
+      powerPreference: 'high-performance', // dual-GPU laptops: ask for the discrete GPU
+    });
+    renderer.setClearColor(0xe9edf6, 1);   // horizon/fog tint — only ever visible if a plane were missing
     document.body.appendChild(renderer.domElement);
-    // Cap the pixel ratio lower on phones — a full-screen WebGL canvas at native high-DPI
-    // is a heavy fragment load on mobile; 1.5 stays crisp while easing the GPU.
-    const pixelCap = () => Math.min(devicePixelRatio, innerWidth < 768 ? 1.5 : 2);
+    // ── Resolution budget ──
+    // The pixel-ratio cap is the crisp ceiling (lower on phones — a full-screen canvas at
+    // native high-DPI is a heavy fragment load — and 1× under software GL). Below it sit two
+    // independent scales the frame-time governor in the loop walks down when frames run long
+    // and back up when there's headroom, so weak machines trade a little sharpness for smooth
+    // motion instead of dropping frames:
+    //   envScale — the backdrop only (sky, mountains, forest, grass, critters). The camera never
+    //              moves and everything in `env` sits behind the character (z ≤ −3 vs 0), so it
+    //              can be drawn first into an offscreen target at a lower resolution and
+    //              stretched under a full-resolution character + UI. The backdrop is where the
+    //              cost is (many full-frame translucent billboards = ~9 frames of overdraw);
+    //              the character is where sharp edges matter most.
+    //   resScale — the whole canvas; only touched once the backdrop is already at its floor.
+    const pixelCap = () => Math.min(devicePixelRatio, softwareGL ? 1 : innerWidth < 768 ? 1.5 : 2);
+    let envScale = 1, resScale = 1;
+
+    // Offscreen target for the backdrop, set up to match the on-screen path byte-for-byte:
+    // 8-bit RGBA storage, sRGB-encoded by the shaders and blended in sRGB space exactly like
+    // the default framebuffer (that is what r160 does for a target flagged isXRRenderTarget —
+    // see WebGLPrograms.getParameters; the explicit RGBA8 keeps the driver from also applying
+    // its own sRGB conversion), then copied to the canvas by a raw pass-through shader so
+    // nothing is encoded twice. At envScale 1 the target is bypassed entirely.
+    const envRT = new THREE.WebGLRenderTarget(1, 1, {
+      samples: softwareGL ? 0 : 4,   // match the canvas's MSAA so backdrop edges resolve identically
+      depthBuffer: true, stencilBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false,
+    });
+    envRT.texture.colorSpace = THREE.SRGBColorSpace;
+    envRT.texture.internalFormat = 'RGBA8';
+    envRT.isXRRenderTarget = true;
+    const blitScene = new THREE.Scene();
+    const blit = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+      uniforms: { tEnv: { value: envRT.texture } },
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 1.0, 1.0); }',
+      fragmentShader: 'uniform sampler2D tEnv; varying vec2 vUv; void main() { gl_FragColor = texture2D(tEnv, vUv); }',
+      depthTest: false, depthWrite: false,
+    }));
+    blit.frustumCulled = false; blitScene.add(blit);
+    // Point sprites size themselves from the CANVAS height, not the current target's, so
+    // their sizes are scaled to match while they're drawn into the smaller target.
+    const pointMats = [];
+    const _dbs = new THREE.Vector2();
+    function fitEnvRT() {
+      const s = renderer.getDrawingBufferSize(_dbs);
+      if (envScale >= 1) envRT.setSize(1, 1);   // bypassed at full quality — don't hold a full-size buffer
+      else envRT.setSize(Math.max(1, Math.round(s.x * envScale)), Math.max(1, Math.round(s.y * envScale)));
+      pointMats.forEach((m) => { m.size = m.userData.size0 * envScale; });
+    }
     // Size the drawing buffer to the canvas's DISPLAYED size (CSS spans the large viewport),
     // with updateStyle=false so the CSS width/height (100vw/100lvh) keeps controlling layout —
     // this guarantees full coverage on mobile with no stretch. Aspect follows the displayed size.
     function fitRenderer() {
       const cw = renderer.domElement.clientWidth || innerWidth;
       const ch = renderer.domElement.clientHeight || innerHeight;
-      renderer.setPixelRatio(pixelCap());
+      renderer.setPixelRatio(pixelCap() * resScale);
       renderer.setSize(cw, ch, false);
       camera.aspect = cw / ch;
       camera.updateProjectionMatrix();
+      fitEnvRT();
     }
     fitRenderer();
 
@@ -1749,8 +1852,10 @@
       x.putImageData(img, 0, 0);
       const t = new THREE.CanvasTexture(c); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; return t;
     }
+    // fully opaque texture, so not `transparent`: no per-pixel blend, and it goes in the opaque
+    // pass behind the (depth-writing) character instead of being sorted with the sprites
     const sky = new THREE.Mesh(new THREE.PlaneGeometry(180, 72),
-      new THREE.MeshBasicMaterial({ map: skyTex(), transparent: true, opacity: 1.0, depthWrite: false, fog: false }));
+      new THREE.MeshBasicMaterial({ map: skyTex(), depthWrite: false, fog: false }));
     sky.position.set(0, 2, -74); env.add(sky);   // centred on the viewport so the full gradient is visible (added FIRST → behind all)
 
     // THREE mountain layers — far hazy/snowy → mid deeper/snowy → near sage foothills.
@@ -1970,7 +2075,10 @@
     });
 
     // soft ATMOSPHERIC HAZE band low across the horizon (additive) — blends mountains/forest into the sky
-    const haze = new THREE.Mesh(new THREE.PlaneGeometry(170, 14), new THREE.MeshBasicMaterial({ map: softTex(), color: 0xd2e6f4, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    // radial soft glows: softTex is alpha-0 outside its inscribed circle, so a disc (whose UVs
+    // map exactly like the square plane's) draws the same picture with ~21% fewer pixels
+    const haze = new THREE.Mesh(new THREE.CircleGeometry(0.5, 40), new THREE.MeshBasicMaterial({ map: softTex(), color: 0xd2e6f4, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    haze.scale.set(170, 14, 1);   // 170×14 ellipse (was a 170×14 plane)
     haze.position.set(2, HORIZON + 3.2, -44); env.add(haze);   // pale-blue haze where the far hills meet the sky
 
     // floating warm motes (around/behind the character)
@@ -1991,7 +2099,7 @@
     for (let i = 0; i < 5; i++) bird(i);
 
     // soft warm SUN-GLOW (big, high on the warm right side, additive) — anchors the sky's light
-    const glow = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshBasicMaterial({ map: softTex(), color: 0xffdcab, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    const glow = new THREE.Mesh(new THREE.CircleGeometry(20, 40), new THREE.MeshBasicMaterial({ map: softTex(), color: 0xffdcab, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     glow.position.set(22, 13, -68); env.add(glow);
 
     // ── CAMPFIRE + a small person (a storytelling easter egg, off to one side of the clearing) ──
@@ -2012,7 +2120,7 @@
     }                                                                        // glowing base
     const flame = critter(flameTex(1), 0.5, 0.68, campX, campY + 0.43, campZ, 0.95);
     flame.userData.frames = [flameTex(1), flameTex(2), flameTex(3)];
-    const campGlow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ map: softTex(), color: 0xff9a3c, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    const campGlow = new THREE.Mesh(new THREE.CircleGeometry(1.3, 24), new THREE.MeshBasicMaterial({ map: softTex(), color: 0xff9a3c, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
     campGlow.position.set(campX, campY + 0.5, campZ + 0.15); env.add(campGlow);
     const smoke = makePts(reduceMo ? 6 : 14, 0.7, campX - 0.35, campY + 0.9, 1.6, campZ, 0.5, 0xbcc0bd, 0.11, 0); // rises + fades in loop
     // a cozy seated camper — a simple DARK SILHOUETTE (same style as the deer): sitting on the ground,
@@ -2125,6 +2233,8 @@
     // debug: ?p=<0..3> forces the section for screenshots (invisible to normal use)
     const __QS = new URLSearchParams(location.search);
     if (__QS.has('p')) { scrollTarget = scrollProg = parseFloat(__QS.get('p')) || 0; }
+    // debug: ?q=<0..N> pins a quality level (see LADDER) and disables the governor (perf testing)
+    const qPinned = __QS.has('q');
     const clamp01 = (x) => x < 0 ? 0 : x > 1 ? 1 : x;
     const smoothstep = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
@@ -2167,8 +2277,65 @@
     // scratch vectors for the precise look-at math (reused each frame, no per-frame allocation)
     const _eye = new THREE.Vector3(), _ndc = new THREE.Vector3(), _dir = new THREE.Vector3(),
       _T = new THREE.Vector3(), _look = new THREE.Vector3(), _q = new THREE.Quaternion();
-    (function loop() {
+    // ── quality ladder + frame-time governor ──
+    // Levels run best → cheapest as [envScale, resScale]: the backdrop gives first, the whole
+    // canvas only after that, and past the last rung the frame is rendered every other tick
+    // (the sim is time-based, so nothing desyncs). The governor averages real rAF spacing over
+    // ~1s windows: a window over SLOW_MS (under ~40fps) steps down (two rungs when badly over);
+    // a window at/near refresh rate (FAST_MS) steps back up, but only after `patience`
+    // consecutive good windows, and patience doubles each time a raise has to be undone —
+    // so it settles instead of oscillating. Frames over 250ms (tab switch, devtools, resize)
+    // and the first 1.5s (shader compile, layout settle) are ignored.
+    const LADDER = [[1, 1], [0.75, 1], [0.5, 1], [0.35, 1], [0.35, 0.85], [0.35, 0.7], [0.35, 0.55]];
+    const SLOW_MS = 25, FAST_MS = 18.5;
+    let lvl = qPinned ? Math.min(LADDER.length, Math.max(0, parseInt(__QS.get('q'), 10) || 0)) : softwareGL ? 2 : 0;
+    let halfRate = false, frameParity = 0;
+    function applyLevel() {
+      halfRate = lvl >= LADDER.length;
+      const q = LADDER[Math.min(lvl, LADDER.length - 1)];
+      if (q[0] !== envScale || q[1] !== resScale) { envScale = q[0]; resScale = q[1]; fitRenderer(); }
+    }
+    env.traverse((o) => { if (o.isPoints) { o.material.userData.size0 = o.material.size; pointMats.push(o.material); } });
+    applyLevel();
+    const gov = { t0: 0, last: 0, sum: 0, n: 0, good: 0, patience: 3, raised: false };
+    function govern(now) {
+      const dt = now - gov.last; gov.last = now;
+      if (!gov.t0) gov.t0 = now;
+      if (qPinned || dt > 250 || now - gov.t0 < 1500) return;
+      gov.sum += dt; gov.n++;
+      if (gov.sum < 1000) return;
+      const avg = gov.sum / gov.n; gov.sum = 0; gov.n = 0;
+      if (avg > SLOW_MS) {
+        gov.good = 0;
+        if (gov.raised) { gov.patience = Math.min(60, gov.patience * 2); gov.raised = false; }
+        if (lvl < LADDER.length) { lvl = Math.min(LADDER.length, lvl + (avg > SLOW_MS * 2 ? 2 : 1)); applyLevel(); }
+      } else if (avg < FAST_MS && lvl > 0) {
+        if (++gov.good < gov.patience) return;
+        gov.good = 0; gov.raised = true; lvl--; applyLevel();
+      } else gov.good = 0;
+    }
+
+    // Split render (see envRT above): backdrop → offscreen at envScale, stretched onto the
+    // canvas, then the character on top at full resolution over a fresh depth buffer. At
+    // envScale 1 this is the plain single pass, exactly as before.
+    // r160 hands the fog colour to shaders in the linear working space whenever a render
+    // target is bound (getUnlitUniformColorSpace), but this target's output is sRGB-encoded
+    // like the canvas — so the offscreen pass gets a copy that is already encoded.
+    const fogColorLin = scene.fog.color, fogColorSRGB = fogColorLin.clone().convertLinearToSRGB();
+    function renderFrame() {
+      if (envScale >= 1) { renderer.render(scene, camera); return; }
+      ch.visible = false; scene.fog.color = fogColorSRGB;
+      renderer.setRenderTarget(envRT); renderer.render(scene, camera);
+      renderer.setRenderTarget(null); scene.fog.color = fogColorLin; renderer.render(blitScene, camera);
+      ch.visible = true; env.visible = false;
+      renderer.autoClear = false; renderer.clearDepth(); renderer.render(scene, camera); renderer.autoClear = true;
+      env.visible = true;
+    }
+
+    (function loop(now) {
       requestAnimationFrame(loop);
+      govern(now || performance.now());
+      if (halfRate && (frameParity ^= 1)) return;   // past the last rung: render every other tick
       const t = clock.getElapsedTime();
       const delta = Math.min(0.05, t - lastT); lastT = t;
       const damp = (rate) => 1 - Math.exp(-delta * rate);
@@ -2342,7 +2509,7 @@
 
       phone.visible = landed > 0.02;
 
-      renderer.render(scene, camera);
+      renderFrame();
     })();
 
     window.addEventListener('resize', () => {
