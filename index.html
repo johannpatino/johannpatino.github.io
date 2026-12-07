@@ -742,7 +742,7 @@ function journey() {
   const small = innerWidth < 760;
   const lite = quality === 'low' || (soft && quality !== 'high');   // CPU rasteriser: skip bloom + film pass
   if (lite) root.classList.add('lite');
-  const dpr = lite ? 1 : Math.min(devicePixelRatio || 1, small ? 1.25 : 1.75);
+  const dpr = lite ? 1 : Math.min(devicePixelRatio || 1, small ? 1 : 1.4);
   renderer.setPixelRatio(dpr);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.1;
@@ -817,7 +817,7 @@ function journey() {
 
   // ── bodies ──
   const spinners = [];
-  const solid = (r, tex, rough = 1) => new THREE.Mesh(new THREE.SphereGeometry(r, small ? 64 : 112, small ? 40 : 72), new THREE.MeshStandardMaterial({ map: tex, roughness: rough, metalness: 0 }));
+  const solid = (r, tex, rough = 1) => new THREE.Mesh(new THREE.SphereGeometry(r, small ? 48 : 72, small ? 32 : 48), new THREE.MeshStandardMaterial({ map: tex, roughness: rough, metalness: 0 }));
   const atmo = (r, color, power, k) => new THREE.Mesh(new THREE.SphereGeometry(r, 64, 40), new THREE.ShaderMaterial({
     uniforms: { c: { value: new THREE.Color(color) } },
     vertexShader: 'varying vec3 n, v; void main(){ n = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.); v = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
@@ -874,7 +874,7 @@ function journey() {
   saturn.add(atmo(4.6, 0xe8d3a0, 3.4, 0.35));
 
   // asteroid belt between Mars and Jupiter
-  const BELT = small ? 260 : 620;
+  const BELT = small ? 160 : 340;
   const belt = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: 0x8c8379, roughness: 1, flatShading: true }), BELT);
   const bd = Array.from({ length: BELT }, () => ({ u: Math.random(), a: rnd(0, 6.283), r: rnd(3.4, 17), s: rnd(0.05, 0.3), rx: rnd(0, 6.28), ry: rnd(0, 6.28) }));
   scene.add(belt);
@@ -951,44 +951,20 @@ function journey() {
     scene.add(new THREE.Points(geo, mat)); return mat;
   })();
 
-  // ── warp streaks: a tunnel of light lines that flow past and stretch with speed ──
-  const warp = (() => {
-    const N = lite ? 450 : small ? 800 : 1500, p = new Float32Array(N * 6), d = new Float32Array(N * 6), e = new Float32Array(N * 2), ph = new Float32Array(N * 2), sd = new Float32Array(N * 2);
-    for (let i = 0; i < N; i++) {
-      const uu = Math.random(), c = curve.getPointAt(uu), t = curve.getTangentAt(uu), s = new THREE.Vector3().crossVectors(t, UP).normalize();
-      const a = rnd(0, 6.283), r = 2.4 + Math.pow(Math.random(), 0.7) * 20, o = c.clone().addScaledVector(s, Math.cos(a) * r).addScaledVector(UP, Math.sin(a) * r * 0.75);
-      const P = rnd(0, 24), S = Math.random();
-      for (let k = 0; k < 2; k++) { const j = i * 2 + k; p.set([o.x, o.y, o.z], j * 3); d.set([t.x, t.y, t.z], j * 3); e[j] = k; ph[j] = P; sd[j] = S; }
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(p, 3)); geo.setAttribute('aDir', new THREE.BufferAttribute(d, 3));
-    geo.setAttribute('aEnd', new THREE.BufferAttribute(e, 1)); geo.setAttribute('aPh', new THREE.BufferAttribute(ph, 1)); geo.setAttribute('aSeed', new THREE.BufferAttribute(sd, 1));
-    const mat = new THREE.ShaderMaterial({
-      uniforms: { uTime: { value: 0 }, uVel: { value: 0 } },
-      vertexShader: `attribute vec3 aDir; attribute float aEnd, aPh, aSeed; uniform float uTime, uVel; varying float vA; varying float vW;
-        void main(){ float L = 24.; float s = mod(aPh - uTime * (4. + aSeed * 3.) , L) - L * .5; float len = .35 + uVel * 22. * (.5 + aSeed);
-          vec3 pos = position + aDir * (s + aEnd * len); vec4 mv = modelViewMatrix * vec4(pos, 1.); float d = -mv.z;
-          vA = (1. - aEnd * .9) * (1. - abs(s) / 12.) * smoothstep(.6, 4., d) * smoothstep(90., 20., d) * (.25 + .75 * aSeed) * (.55 + uVel * 1.6); vW = aSeed; gl_Position = projectionMatrix * mv; }`,
-      fragmentShader: 'varying float vA; varying float vW; void main(){ gl_FragColor = vec4(mix(vec3(.72,.82,1.), vec3(1.,.86,.62), vW), clamp(vA, 0., 1.)); }',
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
-    });
-    const ls = new THREE.LineSegments(geo, mat); ls.frustumCulled = false; scene.add(ls); return mat;
-  })();
-
   scene.add(new THREE.AmbientLight(0x8fa0c8, 0.28));
 
   // ── post: bloom + a tiny film pass (chromatic aberration scales with scroll speed) ──
   let composer = null, film = null;
   if (!lite) {
     const w = innerWidth, h = innerHeight;
-    composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(w * dpr, h * dpr, { type: THREE.HalfFloatType, samples: 4 }));
+    composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(w * dpr, h * dpr, { type: THREE.HalfFloatType, samples: 0 }));
     composer.addPass(new RenderPass(scene, camera));
-    composer.addPass(new UnrealBloomPass(new THREE.Vector2(w, h), 0.55, 0.85, 0.9));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(w / 2, h / 2), 0.55, 0.85, 0.9));
     film = new ShaderPass({
       uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVel: { value: 0 } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uVel; varying vec2 vUv;
-        void main(){ vec2 c = vUv - .5; float d = dot(c, c); vec2 off = c * (.0012 + uVel * .0075) * (1. + d * 4.);
+        void main(){ vec2 c = vUv - .5; float d = dot(c, c); vec2 off = c * (.0012 + uVel * .004) * (1. + d * 4.);
           vec3 col = vec3(texture2D(tDiffuse, vUv + off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - off).b);
           col *= 1. - smoothstep(.22, .9, d * 1.9) * .5;
           float n = fract(sin(dot(vUv * vec2(1920., 1080.) + uTime, vec2(12.9898, 78.233))) * 43758.5453); col += (n - .5) * .03;
@@ -1033,13 +1009,13 @@ function journey() {
     camera.lookAt(look);
     camera.rotateZ(-mouse.sx * 0.05 - bank * (0.6 + vel));
     camera.translateX(Math.sin(t * 31) * vel * 0.03); camera.translateY(Math.cos(t * 27) * vel * 0.03);
-    const fov = baseFov() + clamp(vel, 0, 1.2) * 16;
+    const fov = baseFov() + clamp(vel, 0, 1.2) * 9;
     if (Math.abs(fov - lastFov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); lastFov = fov; }
     stars.position.copy(camera.position);
 
     spinners.forEach((s) => { s.o.rotation.y += s.s * dt; });
     moonPivot.position.copy(earth.position); moonPivot.rotation.y = t * 0.35; moon.rotation.y = -t * 0.35;
-    warp.uniforms.uTime.value = t; warp.uniforms.uVel.value = clamp(vel, 0, 1.4); sunMat.uniforms.uTime.value = t; stars.material.uniforms.uTime.value = t; dust.uniforms.uTime.value = t;
+    sunMat.uniforms.uTime.value = t; stars.material.uniforms.uTime.value = t; dust.uniforms.uTime.value = t;
 
     if (composer) { film.uniforms.uTime.value = t; film.uniforms.uVel.value = clamp(vel, 0, 1); composer.render(); } else renderer.render(scene, camera);
   }
