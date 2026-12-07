@@ -887,7 +887,7 @@ function journey() {
 
   // ── the path the camera flies ──
   const curve = new THREE.CatmullRomCurve3([
-    [0, 0, 12], [1.5, 0.6, -25], [-3, 1.2, -65], [2.5, -0.8, -110], [4, 1.4, -155], [-2.5, 0.2, -200], [0.5, 0.8, -245], [0, 0, -290],
+    [0, 0, 12], [3, 1.2, -25], [-6, 2.4, -65], [5, -1.6, -110], [8, 2.8, -155], [-5, 0.4, -200], [1, 1.6, -245], [0, 0, -290],
   ].map((a) => new THREE.Vector3(...a)), false, 'centripetal');
   const UP = new THREE.Vector3(0, 1, 0);
   const frameAt = (u) => { const uu = clamp(u, 0, 1); return { p: curve.getPointAt(uu), t: curve.getTangentAt(uu), s: new THREE.Vector3().crossVectors(curve.getTangentAt(uu), UP).normalize() }; };
@@ -903,10 +903,10 @@ function journey() {
     put(sun, 0.045, 13.5, 1.5);
     put(mercury, anchors[1] * 0.38, -3.4, 0.3);
     put(venus, anchors[1] * 0.7, 4.8, -0.4);
-    put(earth, anchors[1] + 0.03, 5.0, 0.5);
+    put(earth, anchors[1] + 0.03, 4.2, 0.4);
     const marsU = (anchors[1] + anchors[2]) / 2;
     put(mars, marsU, 3.6, -0.2);
-    put(jupiter, anchors[2] + 0.03, -8.2, 0.6);
+    put(jupiter, anchors[2] + 0.03, -7.2, 0.6);
     put(saturn, 0.995, 9, -2.6);
     sunLight.position.copy(sun.position);
     beltU0 = marsU + 0.02; beltU1 = Math.max(beltU0 + 0.03, anchors[2] - 0.035);
@@ -951,6 +951,30 @@ function journey() {
     scene.add(new THREE.Points(geo, mat)); return mat;
   })();
 
+  // ── warp streaks: a tunnel of light lines that flow past and stretch with speed ──
+  const warp = (() => {
+    const N = lite ? 450 : small ? 800 : 1500, p = new Float32Array(N * 6), d = new Float32Array(N * 6), e = new Float32Array(N * 2), ph = new Float32Array(N * 2), sd = new Float32Array(N * 2);
+    for (let i = 0; i < N; i++) {
+      const uu = Math.random(), c = curve.getPointAt(uu), t = curve.getTangentAt(uu), s = new THREE.Vector3().crossVectors(t, UP).normalize();
+      const a = rnd(0, 6.283), r = 2.4 + Math.pow(Math.random(), 0.7) * 20, o = c.clone().addScaledVector(s, Math.cos(a) * r).addScaledVector(UP, Math.sin(a) * r * 0.75);
+      const P = rnd(0, 24), S = Math.random();
+      for (let k = 0; k < 2; k++) { const j = i * 2 + k; p.set([o.x, o.y, o.z], j * 3); d.set([t.x, t.y, t.z], j * 3); e[j] = k; ph[j] = P; sd[j] = S; }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(p, 3)); geo.setAttribute('aDir', new THREE.BufferAttribute(d, 3));
+    geo.setAttribute('aEnd', new THREE.BufferAttribute(e, 1)); geo.setAttribute('aPh', new THREE.BufferAttribute(ph, 1)); geo.setAttribute('aSeed', new THREE.BufferAttribute(sd, 1));
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uVel: { value: 0 } },
+      vertexShader: `attribute vec3 aDir; attribute float aEnd, aPh, aSeed; uniform float uTime, uVel; varying float vA; varying float vW;
+        void main(){ float L = 24.; float s = mod(aPh - uTime * (4. + aSeed * 3.) , L) - L * .5; float len = .35 + uVel * 22. * (.5 + aSeed);
+          vec3 pos = position + aDir * (s + aEnd * len); vec4 mv = modelViewMatrix * vec4(pos, 1.); float d = -mv.z;
+          vA = (1. - aEnd * .9) * (1. - abs(s) / 12.) * smoothstep(.6, 4., d) * smoothstep(90., 20., d) * (.25 + .75 * aSeed) * (.55 + uVel * 1.6); vW = aSeed; gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: 'varying float vA; varying float vW; void main(){ gl_FragColor = vec4(mix(vec3(.72,.82,1.), vec3(1.,.86,.62), vW), clamp(vA, 0., 1.)); }',
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+    });
+    const ls = new THREE.LineSegments(geo, mat); ls.frustumCulled = false; scene.add(ls); return mat;
+  })();
+
   scene.add(new THREE.AmbientLight(0x8fa0c8, 0.28));
 
   // ── post: bloom + a tiny film pass (chromatic aberration scales with scroll speed) ──
@@ -992,7 +1016,7 @@ function journey() {
   const mouse = { x: 0, y: 0, sx: 0, sy: 0 };
   addEventListener('pointermove', (e) => { mouse.x = (e.clientX / innerWidth - 0.5) * 2; mouse.y = (e.clientY / innerHeight - 0.5) * 2; }, { passive: true });
   const clock = new THREE.Clock();
-  let u = 0, vel = 0, lastFov = camera.fov;
+  let u = 0, vel = 0, bank = 0, lastFov = camera.fov;
   const look = new THREE.Vector3();
 
   function frame() {
@@ -1003,17 +1027,19 @@ function journey() {
     mouse.sx += (mouse.x - mouse.sx) * (1 - Math.exp(-dt * 3)); mouse.sy += (mouse.y - mouse.sy) * (1 - Math.exp(-dt * 3));
 
     const f = frameAt(u), ahead = curve.getPointAt(clamp(u + 0.028, 0, 1));
+    bank += (clamp((curve.getTangentAt(clamp(u + 0.03, 0, 1)).x - f.t.x) * 9, -0.3, 0.3) - bank) * (1 - Math.exp(-dt * 2.5));
     camera.position.copy(f.p).addScaledVector(f.s, mouse.sx * 0.9).addScaledVector(UP, -mouse.sy * 0.5);
     look.copy(ahead).addScaledVector(f.s, mouse.sx * 1.3).addScaledVector(UP, -mouse.sy * 0.8);
     camera.lookAt(look);
-    camera.rotateZ(-mouse.sx * 0.05);
-    const fov = baseFov() + clamp(vel, 0, 1.2) * 7;
+    camera.rotateZ(-mouse.sx * 0.05 - bank * (0.6 + vel));
+    camera.translateX(Math.sin(t * 31) * vel * 0.03); camera.translateY(Math.cos(t * 27) * vel * 0.03);
+    const fov = baseFov() + clamp(vel, 0, 1.2) * 16;
     if (Math.abs(fov - lastFov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); lastFov = fov; }
     stars.position.copy(camera.position);
 
     spinners.forEach((s) => { s.o.rotation.y += s.s * dt; });
     moonPivot.position.copy(earth.position); moonPivot.rotation.y = t * 0.35; moon.rotation.y = -t * 0.35;
-    sunMat.uniforms.uTime.value = t; stars.material.uniforms.uTime.value = t; dust.uniforms.uTime.value = t;
+    warp.uniforms.uTime.value = t; warp.uniforms.uVel.value = clamp(vel, 0, 1.4); sunMat.uniforms.uTime.value = t; stars.material.uniforms.uTime.value = t; dust.uniforms.uTime.value = t;
 
     if (composer) { film.uniforms.uTime.value = t; film.uniforms.uVel.value = clamp(vel, 0, 1); composer.render(); } else renderer.render(scene, camera);
   }
