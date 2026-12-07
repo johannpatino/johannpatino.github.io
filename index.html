@@ -134,7 +134,7 @@
     .contact { justify-content: center; }
     .cwrap { width: 100%; max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: auto 1fr; gap: 2.5rem clamp(2rem, 6vw, 5rem); align-items: center; }
     .cwrap .foot { grid-column: 1 / -1; text-align: center; font-size: .66rem; letter-spacing: .26em; text-transform: uppercase; color: var(--mut); margin-top: 1rem; }
-    @media (max-width: 760px) { .cwrap { grid-template-columns: 1fr; justify-items: start; gap: 1.5rem; } .astro { width: 110px; margin-left: .5rem; } .bubble { left: 100%; bottom: 20%; max-width: 10.5rem; font-size: .74rem; } }
+    @media (max-width: 760px) { .cwrap { grid-template-columns: 1fr; justify-items: start; gap: 1.5rem; } .astro { width: 110px; margin-left: .5rem; } .astro .bubble { left: 100%; top: 6%; bottom: auto; margin: 0; max-width: 10.5rem; font-size: .74rem; } }
     .astro { position: relative; width: clamp(150px, 20vw, 230px); animation: bob 5s ease-in-out infinite; }
     .astrosvg { width: 100%; height: auto; display: block; overflow: visible; filter: drop-shadow(0 12px 30px rgba(0, 0, 0, .6)); }
     @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-16px) rotate(3deg); } }
