@@ -91,7 +91,7 @@
       line-height: 0.95;
       text-transform: uppercase;
       color: var(--red);
-      text-shadow: 4px 4px 0 var(--teal);
+      text-shadow: calc(4px + var(--vel, 0) * 0.35px) calc(4px + var(--vel, 0) * 0.25px) 0 var(--teal);
     }
     .section-title .brace { color: var(--ink); text-shadow: none; }
     .section-sub {
@@ -105,6 +105,11 @@
     /* reveal on scroll (only hidden when JS runs) */
     .js .reveal { opacity: 0; translate: 0 28px; transition: opacity .6s ease, translate .6s cubic-bezier(.2, .8, .2, 1); }
     .js .reveal.in { opacity: 1; translate: 0 0; }
+    .js .section-title.reveal { translate: 0 0; transition: none; transform-origin: left center; }
+    .js .section-title.reveal.in { animation: stamp .85s cubic-bezier(.2, 1.2, .3, 1) both; }
+    @keyframes stamp { 0% { opacity: 0; scale: 2.4; rotate: -8deg; filter: blur(8px); } 55% { opacity: 1; scale: .93; rotate: 1.2deg; filter: blur(0); } 78% { scale: 1.04; rotate: -.5deg; } 100% { opacity: 1; scale: 1; rotate: 0deg; } }
+    .js .card.reveal { translate: 0 80px; rotate: 8deg; scale: .88; transition: opacity .7s ease, translate .9s cubic-bezier(.2, 1.2, .3, 1), rotate .9s cubic-bezier(.2, 1.2, .3, 1), scale .9s cubic-bezier(.2, 1.2, .3, 1), transform .2s cubic-bezier(.2, .8, .2, 1), box-shadow .25s; }
+    .js .card.reveal.in { translate: 0 0; rotate: 0deg; scale: 1; }
 
     /* ── stickers ── die-cut, draggable */
     .sticker {
@@ -113,7 +118,8 @@
       top: var(--y);
       width: var(--s, 96px);
       z-index: 5;
-      transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(var(--r, 0deg));
+      transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(calc(var(--r, 0deg) + var(--spin, 0deg)));
+      translate: 0 calc(var(--sp, 0px) * var(--par, 0));
       filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(4px 5px 0 rgba(22, 19, 15, .28));
       user-select: none;
       -webkit-user-select: none;
@@ -122,9 +128,13 @@
     .sticker svg { display: block; width: 100%; height: auto; pointer-events: none; }
     @media (pointer: fine) {
       .sticker { cursor: grab; touch-action: none; }
-      .sticker:hover { transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(calc(var(--r, 0deg) + 6deg)) scale(1.06); }
+      .sticker:hover { transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(calc(var(--r, 0deg) + var(--spin, 0deg) + 6deg)) scale(1.06); }
     }
-    .sticker.dragging { cursor: grabbing; transition: none; }
+    .sticker.dragging, .sticker.flying { cursor: grabbing; transition: none; }
+    .sticker svg { animation: float var(--fd, 5s) ease-in-out infinite; }
+    @keyframes float { 50% { transform: translateY(-9px) rotate(4deg); } }
+    .sticker .spin { transform-box: view-box; transform-origin: 50% 50%; animation: spin 16s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
     /* ── lang + to-top ── */
     .lang-btn {
@@ -164,7 +174,7 @@
       font-family: var(--display); font-weight: 400; text-transform: uppercase;
       font-size: clamp(4.4rem, min(19.5vw, 26vh), 18rem); line-height: 1.06; letter-spacing: -0.005em;
       color: var(--red);
-      text-shadow: calc(9px + var(--mx) * 12px) calc(8px + var(--my) * 12px) 0 var(--teal);
+      text-shadow: calc(9px + var(--mx) * 12px + var(--vel, 0) * 0.6px) calc(8px + var(--my) * 12px + var(--vel, 0) * 0.4px) 0 var(--teal);
       position: relative; z-index: 2;
     }
     .hero h1 span { display: block; }
@@ -194,6 +204,25 @@
       opacity: 0.55; pointer-events: none;
     }
 
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .progress { position: fixed; top: 0; left: 0; right: 0; height: 8px; z-index: 160; transform-origin: left; transform: scaleX(0); background: repeating-linear-gradient(90deg, var(--red) 0 14px, var(--ink) 14px 28px); pointer-events: none; }
+    #fx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 125; pointer-events: none; mix-blend-mode: multiply; }
+
+    .hero h1 .ch { display: inline-block; font-style: normal; transition: translate .2s cubic-bezier(.2, 1.6, .4, 1), rotate .2s, color .2s; animation: drop .9s cubic-bezier(.2, 1.3, .4, 1) both, wave 3.6s ease-in-out infinite; animation-delay: calc(var(--i) * 70ms + 150ms), calc(1.5s + var(--i) * 170ms); }
+    .hero h1 .ch:hover { translate: 0 -18px; rotate: -7deg; color: var(--ink); }
+    @keyframes drop { from { opacity: 0; transform: translateY(-120%) rotate(-25deg) scale(1.4); } to { opacity: 1; transform: none; } }
+    @keyframes wave { 50% { transform: translateY(-2.5%) rotate(-1.6deg); } }
+
+    .js .cover-meta, .js .role-label, .js .hero-desc { animation: pop .8s cubic-bezier(.2, 1.4, .4, 1) both; }
+    .js .cover-meta { animation-delay: .1s; }
+    .js .role-label { animation-delay: 1s; }
+    .js .hero-desc { animation-delay: 1.25s; }
+    @keyframes pop { from { opacity: 0; scale: .5; translate: -50px 30px; } to { opacity: 1; scale: 1; translate: 0 0; } }
+
+    .halftone { animation: drift 2.4s linear infinite, pulse 6s ease-in-out infinite; translate: 0 calc(var(--sp, 0px) * -0.18); }
+    @keyframes drift { to { background-position: 13px 13px; } }
+    @keyframes pulse { 50% { scale: 1.08; } }
+
     .scrollcue {
       position: absolute; bottom: 1.4rem; left: 50%; translate: -50% 0;
       font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; font-size: 0.8rem;
@@ -203,10 +232,11 @@
 
     /* ── tape marquee ── */
     .tape-band { position: relative; z-index: 3; overflow: hidden; background: var(--ink); color: var(--paper); transform: rotate(-1.6deg); margin: 0 -3vw; padding: 0.7rem 0; border-block: 3px solid var(--red); }
-    .tape-track { display: flex; width: max-content; animation: marquee 34s linear infinite; }
+    .tape-track { display: flex; width: max-content; will-change: transform; }
     .tape-track span { font-family: var(--display); font-size: clamp(1.4rem, 3.2vw, 2.2rem); letter-spacing: 0.06em; text-transform: uppercase; padding-right: 1.4rem; white-space: nowrap; }
     .tape-track span b { color: var(--red); font-weight: 400; }
-    @keyframes marquee { to { transform: translateX(-50%); } }
+    .tape-band--red { background: var(--red); color: var(--ink); transform: rotate(1.4deg); border-color: var(--ink); margin-top: clamp(2rem, 5vw, 4rem); }
+    .tape-band--red .tape-track span b { color: var(--paper); }
 
     /* ── PROJECTS ── */
     .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: clamp(1.6rem, 3.5vw, 3rem); align-items: start; }
@@ -214,8 +244,8 @@
       --rot: -1.6deg;
       position: relative; padding: 1.8rem 1.5rem 1.4rem; cursor: pointer;
       background: var(--paper); border: 3px solid var(--ink); box-shadow: 8px 8px 0 var(--ink);
-      transform: rotate(var(--rot));
-      transition: transform .25s cubic-bezier(.2, .8, .2, 1), box-shadow .25s;
+      transform: perspective(900px) rotate(var(--rot)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+      transition: transform .2s cubic-bezier(.2, .8, .2, 1), box-shadow .25s;
     }
     .card:nth-child(2) { --rot: 1.4deg; margin-top: clamp(0rem, 4vw, 3rem); background: var(--teal); color: var(--paper); box-shadow: 8px 8px 0 var(--red); }
     .card:nth-child(3) { --rot: -0.8deg; background: var(--red); color: var(--ink); }
@@ -225,7 +255,17 @@
       background: rgba(241, 233, 214, 0.78); border: 1px solid rgba(22, 19, 15, .2);
       box-shadow: 0 1px 3px rgba(22, 19, 15, .25);
     }
-    .card:hover, .card:focus-visible { transform: rotate(0deg) translateY(-8px); box-shadow: 14px 14px 0 var(--ink); }
+    .card:hover, .card:focus-visible { transform: perspective(900px) rotate(0deg) translateY(-8px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); box-shadow: 14px 14px 0 var(--ink); }
+    .card::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .2s; background: radial-gradient(circle at var(--px, 50%) var(--py, 50%), rgba(255, 255, 255, .4), transparent 50%); }
+    .card:hover::after { opacity: 1; }
+    .cards .card.card--feature { --rot: -1.2deg; grid-column: 1 / -1; max-width: 900px; margin: 0 auto; width: 100%; padding: clamp(1.8rem, 4vw, 3rem); background: var(--teal); color: var(--paper); box-shadow: 10px 10px 0 var(--red); }
+    .cards .card.card--feature .card-num { -webkit-text-stroke-color: var(--paper); font-size: clamp(5rem, 12vw, 9rem); }
+    .cards .card.card--feature h3 { font-size: clamp(2.6rem, 8vw, 5.4rem); }
+    .cards .card.card--feature p { font-size: clamp(1rem, 1.8vw, 1.2rem); max-width: 40rem; }
+    .stamp { position: absolute; right: clamp(1rem, 6%, 4rem); top: clamp(1.2rem, 5%, 2.2rem); rotate: 10deg; font-family: var(--display); font-size: clamp(1.4rem, 3.6vw, 2.8rem); line-height: 1; text-transform: uppercase; text-align: center; letter-spacing: .04em; color: var(--red); background: var(--paper); border: 5px double var(--red); padding: .35em .6em; opacity: .95; animation: stampPulse 3.4s ease-in-out infinite; }
+    @keyframes stampPulse { 0%, 100% { scale: 1; rotate: 10deg; } 50% { scale: 1.07; rotate: 7deg; } }
+    @media (max-width: 700px) { .stamp { top: .9rem; right: .9rem; font-size: 1.1rem; } }
+    .cards .card.card--feature:hover { box-shadow: 16px 16px 0 var(--red); }
     .card:nth-child(2):hover, .card:nth-child(2):focus-visible { box-shadow: 14px 14px 0 var(--red); }
     .card-num { font-family: var(--display); font-size: 4.2rem; line-height: 0.8; color: transparent; -webkit-text-stroke: 2px currentColor; opacity: 0.85; margin-bottom: 0.6rem; }
     .card:nth-child(2) .card-num { -webkit-text-stroke-color: var(--paper); }
@@ -338,13 +378,17 @@
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       .js .reveal { opacity: 1; translate: 0 0; transition: none; }
-      .tape-track, .scrollcue, .role-label .blink { animation: none; }
+      .stamp { animation: none; }
+      .tape-track, .scrollcue, .role-label .blink, .halftone, .sticker svg, .sticker .spin, .hero h1 .ch, .cover-meta, .role-label, .hero-desc, .section-title { animation: none !important; }
+      .progress, #fx { display: none; }
       .sticker, .card, .modal { transition: none; }
     }
   </style>
 </head>
 
 <body>
+  <div class="progress" id="progress" aria-hidden="true"></div>
+  <canvas id="fx" aria-hidden="true"></canvas>
   <button class="lang-btn" id="langBtn" onclick="toggleLang()">DE</button>
 
   <button class="to-top" id="toTop" aria-label="Back to top" title="Back to top">
@@ -358,20 +402,24 @@
   <section class="hero" id="top">
     <div class="halftone" aria-hidden="true"></div>
 
-    <div class="sticker" style="--x:71%;--y:12%;--s:118px;--s0:118px;--r:12deg" aria-hidden="true">
+    <div class="sticker" style="--x:71%;--y:12%;--s:118px;--s0:118px;--r:12deg;--par:-0.12;--fd:5s" aria-hidden="true">
       <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="56" fill="#e5392b" stroke="#16130f" stroke-width="5" /><text x="60" y="80" text-anchor="middle" font-family="Anton, Impact, sans-serif" font-size="62" fill="#f1e9d6">{ }</text></svg>
     </div>
-    <div class="sticker hide-sm" style="--x:80%;--y:42%;--s:112px;--s0:112px;--r:-9deg" aria-hidden="true">
+    <div class="sticker hide-sm" style="--x:90%;--y:20%;--s:112px;--s0:112px;--r:-9deg;--par:0.1;--fd:6s" aria-hidden="true">
       <svg viewBox="0 0 120 120"><rect x="5" y="14" width="110" height="92" rx="10" fill="#16130f" /><circle cx="20" cy="29" r="4" fill="#e5392b" /><circle cx="33" cy="29" r="4" fill="#f1e9d6" /><circle cx="46" cy="29" r="4" fill="#00a89a" /><text x="16" y="82" font-family="Courier Prime, monospace" font-weight="700" font-size="40" fill="#00a89a">&gt;_</text></svg>
     </div>
-    <div class="sticker hide-sm" style="--x:50%;--y:70%;--s:100px;--s0:100px;--r:7deg" aria-hidden="true">
+    <div class="sticker hide-sm" style="--x:50%;--y:70%;--s:100px;--s0:100px;--r:7deg;--par:-0.18;--fd:7s" aria-hidden="true">
       <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="56" fill="#f1e9d6" stroke="#16130f" stroke-width="5" /><text x="60" y="76" text-anchor="middle" font-family="Courier Prime, monospace" font-weight="700" font-size="42" fill="#00675f">&lt;/&gt;</text></svg>
     </div>
-    <div class="sticker" style="--x:84%;--y:76%;--s:108px;--s0:108px;--r:-14deg" aria-hidden="true">
+    <div class="sticker" style="--x:84%;--y:76%;--s:108px;--s0:108px;--r:-14deg;--par:0.14;--fd:4s" aria-hidden="true">
       <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="56" fill="#00675f" stroke="#16130f" stroke-width="5" /><path d="M34 34 v50 M34 62 q0 -14 26 -14 h10" fill="none" stroke="#f1e9d6" stroke-width="6" stroke-linecap="round" /><g fill="#f1e9d6"><circle cx="34" cy="30" r="8" /><circle cx="34" cy="88" r="8" /><circle cx="76" cy="48" r="8" /></g></svg>
     </div>
-    <div class="sticker" style="--x:46%;--y:1%;--s:88px;--s0:88px;--r:-5deg" aria-hidden="true">
+    <div class="sticker" style="--x:46%;--y:1%;--s:88px;--s0:88px;--r:-5deg;--par:-0.08;--fd:5s" aria-hidden="true">
       <svg viewBox="0 0 120 120"><g fill="none" stroke="#00675f" stroke-width="7"><ellipse cx="60" cy="60" rx="52" ry="20" /><ellipse cx="60" cy="60" rx="52" ry="20" transform="rotate(60 60 60)" /><ellipse cx="60" cy="60" rx="52" ry="20" transform="rotate(120 60 60)" /></g><circle cx="60" cy="60" r="9" fill="#e5392b" /></svg>
+    </div>
+
+    <div class="sticker hide-sm" style="--x:74%;--y:40%;--s:170px;--s0:170px;--r:-6deg;--par:0.15;--fd:7s" aria-hidden="true">
+      <svg viewBox="0 0 160 160"><defs><path id="sealPath" d="M80 80 m-58 0 a58 58 0 1 1 116 0 a58 58 0 1 1 -116 0" /></defs><circle cx="80" cy="80" r="77" fill="#16130f" /><g class="spin"><text font-family="Courier Prime, monospace" font-weight="700" font-size="14" fill="#f1e9d6" textLength="356" lengthAdjust="spacing"><textPath href="#sealPath" textLength="356" lengthAdjust="spacing">FULL-STACK ✺ VIENNA ✺ FULL-STACK ✺ </textPath></text></g><circle cx="80" cy="80" r="36" fill="#e5392b" /><text x="80" y="97" text-anchor="middle" font-family="Anton, Impact, sans-serif" font-size="48" fill="#f1e9d6">JP</text></svg>
     </div>
 
     <div class="wrap">
@@ -381,7 +429,7 @@
         <span>Wien · AT</span>
       </div>
       <h1><span>Johann</span><span>Patiño</span></h1>
-      <div class="role-label">{Full-Stack Developer}<span class="blink"></span></div>
+      <div class="role-label"><span class="sr-only">{Full-Stack Developer}</span><span id="typed" aria-hidden="true">{Full-Stack Developer}</span><span class="blink" aria-hidden="true"></span></div>
       <p class="hero-desc" data-i18n="hero.desc">Full-stack — JavaScript, React, Node.js, and Spring Boot/Java in
         training. Based in Vienna, Austria.</p>
     </div>
@@ -390,42 +438,26 @@
 
   <div class="tape-band" aria-hidden="true">
     <div class="tape-track">
-      <span>Full-Stack <b>✺</b> JavaScript <b>✺</b> React <b>✺</b> Node.js <b>✺</b> Java <b>✺</b> Spring Boot <b>✺</b> SQL <b>✺</b> Español · Deutsch · English <b>✺</b></span>
-      <span>Full-Stack <b>✺</b> JavaScript <b>✺</b> React <b>✺</b> Node.js <b>✺</b> Java <b>✺</b> Spring Boot <b>✺</b> SQL <b>✺</b> Español · Deutsch · English <b>✺</b></span>
+      <span>Full-Stack <b>✺</b> JavaScript <b>✺</b> React <b>✺</b> Node.js <b>✺</b> Java <b>✺</b> Spring Boot <b>✺</b> SQL <b>✺</b> Git <b>✺</b> Docker <b>✺</b></span>
     </div>
   </div>
 
   <!-- PROJECTS -->
   <section class="projects" id="projects">
-    <div class="sticker" style="--x:84%;--y:3%;--s:104px;--s0:104px;--r:10deg" aria-hidden="true">
+    <div class="sticker" style="--x:84%;--y:3%;--s:104px;--s0:104px;--r:10deg;--par:0.12;--fd:6s" aria-hidden="true">
       <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="56" fill="#16130f" /><text x="60" y="96" text-anchor="middle" font-family="Anton, Impact, sans-serif" font-size="96" fill="#e5392b">;</text></svg>
     </div>
     <div class="wrap">
       <h2 class="section-title reveal"><span class="brace">{</span> <span data-i18n="projects.title">Projects</span> <span class="brace">}</span></h2>
-      <div class="section-sub reveal" data-i18n="projects.sub">// a few things I've built</div>
+      <div class="section-sub reveal" data-i18n="projects.sub">// something I've built</div>
 
       <div class="cards">
-        <div class="card card--clickable reveal" data-project="mixturalatina" role="button" tabindex="0" aria-haspopup="dialog">
+        <div class="card card--feature card--clickable reveal" data-project="portfolio" role="button" tabindex="0" aria-haspopup="dialog">
+          <div class="stamp" aria-hidden="true" data-i18n="card.here">You are here</div>
           <div class="card-num" aria-hidden="true">01</div>
-          <h3>MixturaLatina</h3>
-          <p data-i18n="proj1.desc">Designed and built the frontend for a Vienna-based business — responsive, mobile-first, deployed and maintained in production.</p>
-          <div class="tags"><span class="tag">HTML</span><span class="tag">CSS</span><span class="tag">JavaScript</span></div>
-          <div class="card-hint" data-i18n="card.hint">// click for details →</div>
-        </div>
-
-        <div class="card card--clickable reveal" data-project="portfolio" role="button" tabindex="0" aria-haspopup="dialog">
-          <div class="card-num" aria-hidden="true">02</div>
-          <h3>8-Bit Portfolio</h3>
-          <p data-i18n="proj2.desc">My previous portfolio — an interactive CV with a voxel character rendered in WebGL that responds to scroll and changes outfit for every section.</p>
-          <div class="tags"><span class="tag tag--vibecoded" data-i18n="tag.vibecoded">Vibecoded</span><span class="tag">Three.js</span><span class="tag">WebGL</span><span class="tag">JavaScript</span></div>
-          <div class="card-hint" data-i18n="card.hint">// click for details →</div>
-        </div>
-
-        <div class="card card--clickable reveal" data-project="springboot" role="button" tabindex="0" aria-haspopup="dialog">
-          <div class="card-num" aria-hidden="true">03</div>
-          <h3>Deliciousnessness</h3>
-          <p data-i18n="proj3.desc">A multilingual recipe management REST API with full CRUD and search/filter, built with a layered architecture and JPA persistence.</p>
-          <div class="tags"><span class="tag">Java</span><span class="tag">Spring Boot</span><span class="tag">PostgreSQL</span></div>
+          <h3>Portfolio</h3>
+          <p data-i18n="proj2.desc">This site — a zine-style CV in plain HTML, CSS and JavaScript: riso-print colours, draggable stickers, cursor ink, and motion that reacts to how you scroll.</p>
+          <div class="tags"><span class="tag tag--vibecoded" data-i18n="tag.vibecoded">Vibecoded</span><span class="tag">HTML</span><span class="tag">CSS</span><span class="tag">JavaScript</span></div>
           <div class="card-hint" data-i18n="card.hint">// click for details →</div>
         </div>
       </div>
@@ -468,9 +500,15 @@
     <img class="lightbox-img" id="lightboxImg" src="" alt="">
   </div>
 
+  <div class="tape-band tape-band--red" data-dir="rev" aria-hidden="true">
+    <div class="tape-track">
+      <span>Scroll <b>✺</b> Drag the stickers <b>✺</b> Throw them <b>✺</b> Click anywhere <b>✺</b> Move the mouse <b>✺</b></span>
+    </div>
+  </div>
+
   <!-- ABOUT -->
   <section class="cv" id="about">
-    <div class="sticker hide-sm" style="--x:3%;--y:2%;--s:100px;--s0:100px;--r:-12deg" aria-hidden="true">
+    <div class="sticker hide-sm" style="--x:3%;--y:2%;--s:100px;--s0:100px;--r:-12deg;--par:-0.15;--fd:7s" aria-hidden="true">
       <svg viewBox="0 0 120 120"><path d="M30 40 h56 v32 a24 24 0 0 1 -24 24 h-8 a24 24 0 0 1 -24 -24 z" fill="#f1e9d6" stroke="#16130f" stroke-width="5" /><path d="M86 48 h10 a12 12 0 0 1 0 24 h-12" fill="none" stroke="#16130f" stroke-width="5" /><path d="M44 28 q-6 -8 0 -14 M58 28 q-6 -8 0 -14 M72 28 q-6 -8 0 -14" fill="none" stroke="#e5392b" stroke-width="5" stroke-linecap="round" /><text x="58" y="76" text-anchor="middle" font-family="Anton, Impact, sans-serif" font-size="22" fill="#00675f">JAVA</text></svg>
     </div>
     <div class="wrap">
@@ -508,14 +546,6 @@
               </div>
             </div>
 
-            <div>
-              <div class="label cv-block-title" data-i18n="cv.lang">// languages</div>
-              <div class="skill-grid">
-                <span class="skill-pill lang" data-i18n="lang.es">Spanish — native</span>
-                <span class="skill-pill lang" data-i18n="lang.de">German — B2</span>
-                <span class="skill-pill lang" data-i18n="lang.en">English — C1</span>
-              </div>
-            </div>
 
             <div>
               <div class="label cv-block-title" data-i18n="cv.skills">// technical skills</div>
@@ -570,7 +600,7 @@
 
   <!-- CONTACT -->
   <section class="contact" id="contact">
-    <div class="sticker hide-sm" style="--x:88%;--y:6%;--s:96px;--s0:96px;--r:9deg" aria-hidden="true">
+    <div class="sticker hide-sm" style="--x:88%;--y:6%;--s:96px;--s0:96px;--r:9deg;--par:0.09;--fd:4s" aria-hidden="true">
       <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="56" fill="#e5392b" stroke="#16130f" stroke-width="5" /><text x="60" y="78" text-anchor="middle" font-family="Courier Prime, monospace" font-weight="700" font-size="40" fill="#16130f">$ _</text></svg>
     </div>
     <div class="wrap">
@@ -618,7 +648,7 @@
   </section>
 
   <footer>
-    <span>© Johann Patiño · Wien</span> · <a href="legacy.html" data-i18n="foot.legacy">See the 8-bit version →</a>
+    <span>© Johann Patiño · Wien</span>
   </footer>
 
   <script>
@@ -627,46 +657,15 @@
     // language toggle) while images/links stay language-agnostic. Add a new project by
     // adding an entry here, matching LANG keys, and a card with data-project="<key>".
     const PROJECTS = {
-      mixturalatina: {
-        titleKey: 'proj1.title',
-        descKey: 'proj1.modalDesc',
-        tags: ['HTML', 'CSS', 'JavaScript'],
-        shots: 4,
-        shotImages: [
-          'assets/screenshots/mixturalatina-home.jpg',
-          'assets/screenshots/mixturalatina-menu.jpg',
-          'assets/screenshots/mixturalatina-about.jpg',
-          'assets/screenshots/mixturalatina-contact.jpg',
-        ],
-        links: [
-          { labelKey: 'link.viewSite', url: 'https://mixturalatina.at', icon: 'link' },
-        ],
-      },
       portfolio: {
         titleKey: 'proj2.title',
         descKey: 'proj2.modalDesc',
         toolsKey: 'proj2.tools',
         vibecoded: true,
-        tags: ['Three.js', 'WebGL', 'JavaScript'],
+        tags: ['HTML', 'CSS', 'JavaScript'],
         shots: 0,
         links: [
-          { labelKey: 'link.legacy', url: 'legacy.html', icon: 'link' },
           { labelKey: 'link.sourceCode', url: 'https://github.com/johannpatino/johannpatino.github.io', icon: 'github' },
-        ],
-      },
-      springboot: {
-        titleKey: 'proj3.title',
-        descKey: 'proj3.modalDesc',
-        whyKey: 'proj3.why',
-        learnedKey: 'proj3.learned',
-        tags: ['Java', 'Spring Boot', 'Spring Data JPA', 'PostgreSQL'],
-        shots: 2,
-        shotImages: [
-          'assets/screenshots/deliciousnessness-recipe-form.png',
-          'assets/screenshots/deliciousnessness-recipe-list.png',
-        ],
-        links: [
-          { labelKey: 'link.sourceCode', url: 'https://github.com/johannpatino/project-module-johannpatino', icon: 'github' },
         ],
       },
     };
@@ -808,20 +807,13 @@
         'hero.desc': 'Full-stack — JavaScript, React, Node.js, and Spring Boot/Java in training. Based in Vienna, Austria.',
         'hero.scroll': 'scroll ↓',
         'projects.title': 'Projects',
-        'projects.sub': "// a few things I've built",
-        'proj1.desc': 'Designed and built the frontend for a Vienna-based business — responsive, mobile-first, deployed and maintained in production.',
-        'proj1.title': 'MixturaLatina',
-        'proj1.modalDesc': "The website for MixturaLatina, a family-run Latin American restaurant in Vienna. Built the full frontend — home, menu, about and contact — with a distinct food-photography-forward look, an in-page menu with prices and allergen info, online ordering handed off to Wolt, a working contact form, and support for English, German and Spanish. Responsive and mobile-first from the start, since most visitors land on it from a phone. It's a live client site: I designed it, built it, deployed it, and I'm the one who updates it when the menu or hours change.",
-        'proj2.desc': 'My previous portfolio — an interactive CV with a voxel character rendered in WebGL that responds to scroll and changes outfit for every section.',
-        'proj2.title': '8-Bit Portfolio',
-        'proj2.modalDesc': 'My previous site: an interactive CV built with Three.js. A voxel character walks, turns, and changes outfit as you scroll through each section, set against a hand-composed 8-bit landscape with day-cycle lighting, wildlife and a campfire scene. Built from scratch with plain JavaScript and WebGL — no framework, no build step.',
-        'proj2.tools': "Built largely by vibecoding with Claude Code, Anthropic's AI coding agent, rather than typed out solo line by line. I directed it conversationally — describing the scene, the character rig, the scroll-driven animation states, the outfit changes per section, the day-cycle lighting — and iterated through many rounds of feedback and screenshots until it looked and felt right. I reviewed and understood the code it produced rather than blindly accepting it, and did plenty of hands-on tweaking myself, but I want to be upfront that this was a human+AI collaboration, not something I hand-wrote entirely on my own.",
-        'proj3.desc': 'A multilingual recipe management REST API with full CRUD and search/filter, built with a layered architecture and JPA persistence.',
-        'proj3.title': 'Deliciousnessness',
-        'proj3.modalDesc': 'A REST API for managing recipes, built with Spring Boot during the everyonecodes program. Supports full CRUD plus search and filtering by ingredient, category and season. Layered into controller / service / repository, with Spring Data JPA persisting to PostgreSQL, DTOs and a mapper to keep the API shape separate from the data model, and integration + unit tests covering the controller and service layers.',
-        'proj3.why': "My partner is multilingual and passionate about cooking, with recipes scattered across different languages and pulled from all kinds of services and websites. I wanted to build her something that could hold all of it in one place — add, edit and organize her recipes, and search through them by ingredient no matter which language she typed it in. Making that search language-agnostic shaped the whole data model underneath.",
-        'proj3.learned': "This was my first real project with Spring Boot, Java and SQL beyond isolated exercises, and it forced me to actually understand the layers instead of copying a tutorial: how a request moves from controller to service to repository, what an ORM is doing to turn Java objects into rows in a relational database, and why the two don't always map cleanly onto each other. I picked up the reasoning behind relationships and constraints in SQL, how transactions keep a group of operations consistent, and how to structure a Spring Boot application so each layer has one job. I also wrote my first real tests for it, which pushed me to think about correctness beyond just checking Postman responses by eye.",
+        'projects.sub': "// something I've built",
+        'proj2.desc': 'This site — a zine-style CV in plain HTML, CSS and JavaScript: riso-print colours, draggable stickers, cursor ink, and motion that reacts to how you scroll.',
+        'proj2.title': 'Portfolio',
+        'proj2.modalDesc': "The site you're looking at. A zine-style portfolio with no framework and no build step — a single HTML file. The headings are printed with a deliberate riso misregistration that shifts as you move the mouse or scroll. The stickers are hand-drawn SVG you can grab and throw around, the tape banners speed up with your scroll, and the whole page switches between English and German.",
+        'proj2.tools': "Built by vibecoding with Claude Code, Anthropic's AI coding agent. I chose the direction (a riso-printed zine), the palette and what goes on the page, then iterated with it through rounds of screenshots and feedback. I want to be upfront that this is a human + AI collaboration, not something I hand-wrote entirely on my own.",
         'card.hint': '// click for details →',
+        'card.here': 'You are here',
         'tag.vibecoded': 'Vibecoded',
         'modal.about': '// about this project',
         'modal.why': '// why this project',
@@ -832,8 +824,6 @@
         'modal.viewLarger': 'View screenshot larger',
         'link.viewSite': 'View site',
         'link.sourceCode': 'Source code',
-        'link.legacy': 'Open the 8-bit version',
-        'foot.legacy': 'See the 8-bit version →',
         'link.readme': 'Read the docs',
         'cv.title': 'About Me',
         'cv.sub': '// background &amp; experience',
@@ -867,20 +857,13 @@
         'hero.desc': 'Full-Stack — JavaScript, React, Node.js und Spring Boot/Java in Ausbildung. Wohnhaft in Wien, Österreich.',
         'hero.scroll': 'scrollen ↓',
         'projects.title': 'Projekte',
-        'projects.sub': '// ein paar Dinge, die ich gebaut habe',
-        'proj1.desc': 'Frontend für ein Wiener Unternehmen entworfen und umgesetzt — responsiv, mobile-first, deployed und gewartet.',
-        'proj1.title': 'MixturaLatina',
-        'proj1.modalDesc': 'Die Website von MixturaLatina, einem familiengeführten lateinamerikanischen Restaurant in Wien. Das komplette Frontend gebaut — Home, Menu, About und Contact — mit einem Look, der stark auf Food-Fotografie setzt, einer Speisekarte direkt auf der Seite mit Preisen und Allergen-Hinweisen, Online-Bestellung über Wolt, einem funktionierenden Kontaktformular und Unterstützung für Englisch, Deutsch und Spanisch. Von Anfang an responsiv und mobile-first, da die meisten Besucher über das Handy einsteigen. Es ist eine echte Kunden-Website: Ich habe sie entworfen, gebaut, deployed, und ich bin auch derjenige, der sie aktualisiert, wenn sich Speisekarte oder Öffnungszeiten ändern.',
-        'proj2.desc': 'Mein früheres Portfolio — ein interaktiver Lebenslauf mit einem Voxel-Charakter in WebGL, der auf Scrollen reagiert und für jeden Abschnitt das Outfit wechselt.',
-        'proj2.title': '8-Bit Portfolio',
-        'proj2.modalDesc': 'Meine frühere Website: ein interaktiver Lebenslauf mit Three.js. Ein Voxel-Charakter geht, dreht sich und wechselt beim Scrollen durch die Abschnitte das Outfit — vor einer handkomponierten 8-Bit-Landschaft mit Tageslichtstimmung, Tieren und einer Lagerfeuerszene. Von Grund auf mit reinem JavaScript und WebGL gebaut — ohne Framework, ohne Build-Schritt.',
-        'proj2.tools': 'Größtenteils per Vibecoding mit Claude Code entstanden, dem KI-Coding-Agenten von Anthropic, statt Zeile für Zeile von Hand getippt. Ich habe konversationell die Richtung vorgegeben — die Szene, das Charakter-Rig, die scrollgesteuerten Animationszustände, die Outfit-Wechsel pro Abschnitt, die Tageslichtstimmung beschrieben — und über viele Runden mit Feedback und Screenshots iteriert, bis es passte. Ich habe den entstandenen Code geprüft und verstanden statt ihn blind zu übernehmen, und selbst noch einiges von Hand nachjustiert, aber ich möchte offen sagen: Das war eine Zusammenarbeit zwischen Mensch und KI, nicht etwas, das ich komplett allein geschrieben habe.',
-        'proj3.desc': 'Eine mehrsprachige REST-API zur Rezeptverwaltung mit vollständigem CRUD und Such-/Filterfunktion, aufgebaut mit Schichtenarchitektur und JPA-Persistenz.',
-        'proj3.title': 'Deliciousnessness',
-        'proj3.modalDesc': 'Eine REST-API zur Verwaltung von Rezepten, gebaut mit Spring Boot im Rahmen des everyonecodes-Programms. Unterstützt vollständiges CRUD sowie Suche und Filterung nach Zutat, Kategorie und Saison. Aufgeteilt in Controller / Service / Repository, mit Spring Data JPA und Persistenz in PostgreSQL, DTOs und einem Mapper zur Trennung von API-Form und Datenmodell, sowie Integrations- und Unit-Tests für Controller und Service.',
-        'proj3.why': 'Meine Partnerin ist mehrsprachig und leidenschaftliche Köchin, mit Rezepten verstreut über verschiedene Sprachen und zusammengetragen aus allen möglichen Diensten und Websites. Ich wollte ihr etwas bauen, das das alles an einem Ort sammelt — Rezepte hinzufügen, bearbeiten und organisieren, und nach Zutat durchsuchbar, egal in welcher Sprache sie sucht. Genau diese sprachunabhängige Suche hat das gesamte darunterliegende Datenmodell geprägt.',
-        'proj3.learned': 'Das war mein erstes echtes Projekt mit Spring Boot, Java und SQL über isolierte Übungen hinaus, und es hat mich gezwungen, die Schichten wirklich zu verstehen statt nur ein Tutorial nachzubauen: wie ein Request vom Controller über den Service zum Repository wandert, was ein ORM eigentlich tut, um Java-Objekte in Zeilen einer relationalen Datenbank zu verwandeln, und warum sich beides nicht immer sauber deckt. Ich habe die Logik hinter Beziehungen und Constraints in SQL mitgenommen, wie Transactions eine Gruppe von Operationen konsistent halten, und wie man eine Spring-Boot-Anwendung so strukturiert, dass jede Schicht genau eine Aufgabe hat. Ich habe dafür außerdem meine ersten echten Tests geschrieben, was mich dazu gebracht hat, über Korrektheit nachzudenken statt Postman-Antworten nur mit dem Auge zu prüfen.',
+        'projects.sub': '// etwas, das ich gebaut habe',
+        'proj2.desc': 'Diese Website — ein Zine-Lebenslauf in reinem HTML, CSS und JavaScript: Risografie-Farben, ziehbare Sticker, Tinte am Cursor und Bewegung, die auf dein Scrollen reagiert.',
+        'proj2.title': 'Portfolio',
+        'proj2.modalDesc': 'Die Website, auf der du gerade bist. Ein Portfolio im Zine-Stil ohne Framework und ohne Build-Schritt — eine einzige HTML-Datei. Die Überschriften sind mit absichtlichem Risografie-Versatz gedruckt, der sich beim Bewegen der Maus oder Scrollen verschiebt. Die Sticker sind handgezeichnete SVGs, die man greifen und herumwerfen kann, die Klebeband-Banner werden beim Scrollen schneller, und die ganze Seite wechselt zwischen Englisch und Deutsch.',
+        'proj2.tools': 'Per Vibecoding mit Claude Code entstanden, dem KI-Coding-Agenten von Anthropic. Ich habe die Richtung (ein Risografie-Zine), die Farben und die Inhalte vorgegeben und mit ihm über mehrere Runden mit Screenshots und Feedback iteriert. Ich möchte offen sagen: Das ist eine Zusammenarbeit zwischen Mensch und KI, nichts, das ich komplett allein von Hand geschrieben habe.',
         'card.hint': '// für Details klicken →',
+        'card.here': 'Du bist hier',
         'tag.vibecoded': 'Vibecoded',
         'modal.about': '// über dieses Projekt',
         'modal.why': '// warum dieses Projekt',
@@ -891,8 +874,6 @@
         'modal.viewLarger': 'Screenshot vergrößern',
         'link.viewSite': 'Seite ansehen',
         'link.sourceCode': 'Quellcode',
-        'link.legacy': 'Retro-Version öffnen',
-        'foot.legacy': 'Zur 8-Bit-Version →',
         'link.readme': 'Dokumentation',
         'cv.title': 'Über mich',
         'cv.sub': '// Hintergrund &amp; Erfahrung',
@@ -958,57 +939,203 @@
   </script>
 
   <script>
-    // ── ZINE LIFE ── scroll reveal, back-to-top, draggable stickers, misregistration follows the pointer
+    // ── ZINE LIFE ── one rAF loop: scroll velocity, tape banners, parallax, ink trail, confetti, thrown stickers
     (function () {
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const fine = window.matchMedia('(pointer: fine)').matches;
+      const $ = (q) => document.querySelectorAll(q);
 
-      // reveal on scroll
-      const reveals = document.querySelectorAll('.reveal');
-      if ('IntersectionObserver' in window && !reduce) {
-        const io = new IntersectionObserver((entries) => {
-          entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
-        }, { threshold: 0.12 });
-        reveals.forEach(el => io.observe(el));
-      } else {
-        reveals.forEach(el => el.classList.add('in'));
+      // hero name: one <i> per letter so each can drop in, wave and jump on hover
+      const h1 = document.querySelector('.hero h1');
+      if (!reduce) {
+        let n = 0;
+        h1.setAttribute('aria-label', h1.textContent.replace(/\s+/g, ' ').trim());
+        h1.querySelectorAll('span').forEach((line) => {
+          const text = line.textContent;
+          line.setAttribute('aria-hidden', 'true');
+          line.innerHTML = [...text].map((c) => `<i class="ch" style="--i:${n++}">${c}</i>`).join('');
+        });
       }
 
-      // back to top, once past the cover
+      // role label types through what I work with (screen readers get the static copy)
+      const typed = document.getElementById('typed');
+      if (!reduce && typed) {
+        const words = ['{Full-Stack Developer}', '{JavaScript · React · Node.js}', '{Java · Spring Boot}', '{SQL · Docker · Git}'];
+        let w = 0, len = words[0].length, erasing = true;
+        const type = () => {
+          let wait = 55;
+          if (erasing) { typed.textContent = words[w].slice(0, --len); wait = 28; if (len === 0) { erasing = false; w = (w + 1) % words.length; wait = 250; } }
+          else { typed.textContent = words[w].slice(0, ++len); if (len === words[w].length) { erasing = true; wait = 2200; } }
+          setTimeout(type, wait);
+        };
+        setTimeout(type, 3200);
+      }
+
+      // reveal on scroll
+      const reveals = $('.reveal');
+      if ('IntersectionObserver' in window && !reduce) {
+        const io = new IntersectionObserver((entries) => {
+          entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+        }, { threshold: 0.15 });
+        reveals.forEach((el) => io.observe(el));
+      } else {
+        reveals.forEach((el) => el.classList.add('in'));
+      }
+
+      // back to top
       const toTop = document.getElementById('toTop');
+      toTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }));
       const onScroll = () => toTop.classList.toggle('show', window.scrollY > innerHeight * 0.8);
       window.addEventListener('scroll', onScroll, { passive: true });
       onScroll();
-      toTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }));
 
-      // title ink-offset follows the pointer (fine pointers only)
-      if (!reduce && window.matchMedia('(pointer: fine)').matches) {
+      if (reduce) return;   // everything below is motion
+
+      // cards tilt toward the pointer and catch a shine
+      $('.card').forEach((c) => {
+        c.addEventListener('pointermove', (e) => {
+          if (e.pointerType === 'touch') return;
+          const r = c.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+          c.style.setProperty('--ry', ((px - 0.5) * 12).toFixed(2) + 'deg');
+          c.style.setProperty('--rx', ((0.5 - py) * 12).toFixed(2) + 'deg');
+          c.style.setProperty('--px', (px * 100).toFixed(1) + '%');
+          c.style.setProperty('--py', (py * 100).toFixed(1) + '%');
+        });
+        c.addEventListener('pointerleave', () => { c.style.setProperty('--rx', '0deg'); c.style.setProperty('--ry', '0deg'); });
+      });
+
+      // ── ink canvas: cursor trail + paper confetti ──
+      const cv = document.getElementById('fx'), ctx = cv.getContext('2d');
+      let dpr = 1;
+      const fit = () => { dpr = Math.min(devicePixelRatio || 1, 2); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+      fit();
+      const inks = ['#e5392b', '#00675f', '#16130f'];
+      const parts = [];
+      const rnd = (a, b) => a + Math.random() * (b - a);
+      const dot = (x, y) => parts.push({ k: 0, x, y, vx: rnd(-0.4, 0.4), vy: rnd(-0.4, 0.4), life: 1, decay: 0.022, r: rnd(5, 11), c: inks[(Math.random() * 3) | 0] });
+      const burst = (x, y, n) => { for (let i = 0; i < n; i++) { const a = rnd(0, 6.283), v = rnd(3, 11); parts.push({ k: 1, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 3, life: 1, decay: rnd(0.009, 0.016), r: rnd(6, 13), rot: rnd(0, 6.283), vr: rnd(-0.3, 0.3), c: inks[(Math.random() * 3) | 0] }); } };
+      let lx = -99, ly = -99;
+      if (fine) {
+        window.addEventListener('pointermove', (e) => {
+          if (e.pointerType === 'touch') return;
+          if (Math.hypot(e.clientX - lx, e.clientY - ly) > 22) { lx = e.clientX; ly = e.clientY; dot(lx, ly); }
+        }, { passive: true });
+      }
+      document.addEventListener('click', (e) => {
+        if (e.target.closest('.modal-overlay, .lightbox-overlay')) return;
+        burst(e.clientX, e.clientY, 16);
+      });
+
+      // ── thrown stickers ──
+      const stickers = [...$('.sticker')].map((el) => ({ el, x: 0, y: 0, vx: 0, vy: 0, spin: 0, drag: false, hist: [], id: null }));
+      let topZ = 10;
+      stickers.forEach((st) => {
+        const el = st.el;
+        el.addEventListener('pointerdown', (e) => {
+          if (e.pointerType === 'touch') return;
+          st.id = e.pointerId; st.drag = true; st.vx = st.vy = 0; st.hist = [];
+          st.sx = e.clientX - st.x; st.sy = e.clientY - st.y;
+          el.setPointerCapture(st.id); el.classList.add('dragging'); el.classList.remove('flying'); el.style.zIndex = ++topZ;
+        });
+        el.addEventListener('pointermove', (e) => {
+          if (!st.drag || st.id !== e.pointerId) return;
+          st.x = e.clientX - st.sx; st.y = e.clientY - st.sy;
+          st.hist.push([performance.now(), st.x, st.y]);
+          if (st.hist.length > 6) st.hist.shift();
+          el.style.setProperty('--dx', st.x + 'px'); el.style.setProperty('--dy', st.y + 'px');
+        });
+        const end = (e) => {
+          if (!st.drag || st.id !== e.pointerId) return;
+          st.drag = false; el.classList.remove('dragging');
+          const a = st.hist[0], b = st.hist[st.hist.length - 1];
+          if (a && b && b[0] - a[0] > 8 && performance.now() - b[0] < 90) {   // only a real flick throws
+            const dt = (b[0] - a[0]) / 16.7;
+            st.vx = Math.max(-45, Math.min(45, (b[1] - a[1]) / dt)); st.vy = Math.max(-45, Math.min(45, (b[2] - a[2]) / dt));
+            el.classList.add('flying');
+          }
+        };
+        el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+      });
+
+      // ── tape banners: scroll speeds them up ──
+      const bands = [...$('.tape-band')].map((b) => {
+        const track = b.firstElementChild, span = track.firstElementChild;
+        for (let i = 0; i < 3; i++) track.appendChild(span.cloneNode(true));
+        const o = { track, dir: b.dataset.dir === 'rev' ? 1 : -1, x: 0, w: 1 };
+        o.measure = () => { o.w = track.scrollWidth / 4; if (o.dir > 0 && o.x === 0) o.x = -o.w; };
+        return o;
+      });
+      const measure = () => bands.forEach((b) => b.measure());
+      measure();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+      window.addEventListener('resize', () => { fit(); measure(); });
+
+      const sections = [...$('section')];
+      const inkTargets = [...$('.hero h1, .section-title')];
+      const progress = document.getElementById('progress');
+      let lastY = scrollY, vel = 0, lastT = performance.now(), lastVelSet = 99;
+
+      function frame(now) {
+        const dt = Math.min((now - lastT) / 16.7, 3); lastT = now;
+        const y = scrollY, dy = y - lastY; lastY = y;
+        vel += (Math.max(-50, Math.min(50, dy)) - vel) * Math.min(0.12 * dt, 1);
+
+        // scroll progress tape + velocity-driven ink misregistration
+        const max = document.documentElement.scrollHeight - innerHeight;
+        progress.style.transform = `scaleX(${max > 0 ? Math.min(y / max, 1) : 0})`;
+        if (Math.abs(vel - lastVelSet) > 0.2) { lastVelSet = vel; const v = vel.toFixed(1); inkTargets.forEach((t) => t.style.setProperty('--vel', v)); }
+
+        // banners
+        bands.forEach((b) => {
+          b.x += b.dir * (1.1 + Math.abs(vel) * 0.7) * dt;
+          if (b.x <= -b.w * (b.dir < 0 ? 1 : 2)) b.x += b.w; else if (b.x > 0) b.x -= b.w;
+          b.track.style.transform = `translate3d(${b.x.toFixed(1)}px,0,0)`;
+        });
+
+        // parallax: each section reports how far it sits from the viewport centre
+        sections.forEach((sec) => {
+          const r = sec.getBoundingClientRect();
+          if (r.bottom < -200 || r.top > innerHeight + 200) return;
+          sec.style.setProperty('--sp', (r.top + r.height / 2 - innerHeight / 2).toFixed(0) + 'px');
+        });
+
+        // thrown stickers: glide, bounce off the viewport sides and their own section
+        stickers.forEach((st) => {
+          const el = st.el;
+          st.spin += ((st.drag ? 0 : Math.max(-30, Math.min(30, st.vx * 2))) - st.spin) * 0.15;
+          el.style.setProperty('--spin', st.spin.toFixed(1) + 'deg');
+          if (st.drag || (Math.abs(st.vx) < 0.15 && Math.abs(st.vy) < 0.15)) { if (!st.drag) el.classList.remove('flying'); return; }
+          st.x += st.vx * dt; st.y += st.vy * dt;
+          const f = Math.pow(0.95, dt); st.vx *= f; st.vy *= f;
+          el.style.setProperty('--dx', st.x.toFixed(1) + 'px'); el.style.setProperty('--dy', st.y.toFixed(1) + 'px');
+          const r = el.getBoundingClientRect(), sr = el.parentElement.getBoundingClientRect();
+          if (r.left < 0 && st.vx < 0 || r.right > innerWidth && st.vx > 0) st.vx *= -0.65;
+          if (r.top < sr.top && st.vy < 0 || r.bottom > sr.bottom && st.vy > 0) st.vy *= -0.65;
+        });
+
+        // ink + confetti
+        if (parts.length || ctx.__dirty) {
+          ctx.clearRect(0, 0, innerWidth, innerHeight);
+          for (let i = parts.length - 1; i >= 0; i--) {
+            const p = parts[i];
+            p.life -= p.decay * dt; if (p.life <= 0) { parts.splice(i, 1); continue; }
+            p.x += p.vx * dt; p.y += p.vy * dt; ctx.fillStyle = p.c;
+            if (p.k) { p.vy += 0.35 * dt; p.vx *= 0.99; p.rot += p.vr * dt; ctx.globalAlpha = Math.min(1, p.life * 2); ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); ctx.restore(); }
+            else { ctx.globalAlpha = p.life * 0.9; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * p.life, 0, 6.283); ctx.fill(); }
+          }
+          ctx.globalAlpha = 1; ctx.__dirty = parts.length > 0;
+        }
+        requestAnimationFrame(frame);
+      }
+      // title ink offset follows the pointer
+      if (fine) {
         const root = document.documentElement;
         window.addEventListener('pointermove', (e) => {
           root.style.setProperty('--mx', (e.clientX / innerWidth - 0.5).toFixed(3));
           root.style.setProperty('--my', (e.clientY / innerHeight - 0.5).toFixed(3));
         }, { passive: true });
       }
-
-      // draggable stickers (mouse/pen; touch keeps scrolling)
-      let topZ = 10;
-      document.querySelectorAll('.sticker').forEach((el) => {
-        let sx, sy, ox = 0, oy = 0, id = null;
-        el.addEventListener('pointerdown', (e) => {
-          if (e.pointerType === 'touch') return;
-          id = e.pointerId; sx = e.clientX; sy = e.clientY;
-          ox = parseFloat(el.style.getPropertyValue('--dx')) || 0;
-          oy = parseFloat(el.style.getPropertyValue('--dy')) || 0;
-          el.setPointerCapture(id); el.classList.add('dragging'); el.style.zIndex = ++topZ;
-        });
-        el.addEventListener('pointermove', (e) => {
-          if (id !== e.pointerId) return;
-          el.style.setProperty('--dx', (ox + e.clientX - sx) + 'px');
-          el.style.setProperty('--dy', (oy + e.clientY - sy) + 'px');
-        });
-        const end = (e) => { if (id !== e.pointerId) return; id = null; el.classList.remove('dragging'); };
-        el.addEventListener('pointerup', end);
-        el.addEventListener('pointercancel', end);
-      });
+      requestAnimationFrame(frame);
     })();
   </script>
 </body>
