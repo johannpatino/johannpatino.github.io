@@ -1139,8 +1139,9 @@ function main() {
   bx(0.04, 0.02, 0.04, M.lightR, 0.13, 0.06, 0.02, controller); bx(0.04, 0.02, 0.04, M.lightG, 0.08, 0.06, -0.03, controller); bx(0.1, 0.02, 0.03, M.detail, -0.12, 0.06, 0, controller); bx(0.03, 0.02, 0.1, M.detail, -0.12, 0.06, 0, controller); bx(0.1, 0.015, 0.03, M.rgb, 0, 0.055, 0.08, controller);
   // marshmallow on a stick, held out over the campfire at night
   const roastStick = new THREE.Group(); arms[1].hand.add(roastStick); roastStick.rotation.x = -0.25; roastStick.visible = false;
-  bx(0.05, 1.7, 0.05, lamb(0x7a4e2c), 0, -0.85, 0, roastStick);
-  const mallowMat = lamb(0xfaf6ee, { emissive: 0x3a2a18 }); bx(0.22, 0.24, 0.22, mallowMat, 0, -1.78, 0, roastStick);
+  const stickM = bx(0.05, 1, 0.05, lamb(0x7a4e2c), 0, -0.5, 0, roastStick);
+  const mallowMat = lamb(0xfaf6ee, { emissive: 0x3a2a18 }), mallow = bx(0.22, 0.24, 0.22, mallowMat, 0, -1.08, 0, roastStick);
+  const fireW = new THREE.Vector3();
   const MALLOW_RAW = new THREE.Color(0xfaf6ee), MALLOW_DONE = new THREE.Color(0xc98a3e);
   let roastT = 0;
   // laptop prop
@@ -1220,7 +1221,7 @@ function main() {
     for (let i = anchors.length - 1; i >= 0; i--) if (y >= anchors[i]) { const n = anchors[i + 1]; return n === undefined || n <= anchors[i] ? i : i + clamp((y - anchors[i]) / (n - anchors[i]), 0, 1); }
     return 0;
   }
-  addEventListener('resize', layout); new ResizeObserver(measure).observe(document.body); layout();
+  addEventListener('resize', layout); new ResizeObserver(measure).observe(document.body); document.fonts && document.fonts.ready.then(measure); layout();
 
   // ═══════════════════ time of day ═══════════════════
   const KEY = [
@@ -1448,7 +1449,10 @@ function main() {
     let flipPivot = 0, lL = sw, lR = -sw, aLx = -sw * (0.8 + 0.6 * run), aRx = sw * (0.8 + 0.6 * run), aLz = 0.12 * run, aRz = -0.12 * run, rx = 0, rz = 0, ry = 0, bob = Math.abs(Math.cos(walkPh)) * (0.07 + 0.12 * run) * walk, hP = -0.1 * run, hY = 0;
     if (run > 0.4 && Math.sin(walkPh) * Math.sin(walkPh - dt * 14) < 0) burst(v3.set(S.x, GY + 0.05, 0.1), [0xd2b27a, 0xc8a66c], 2, 1, 0.8);
     const night = ss(2.4, 3, todShown);
-    const roast = S.mode === 'idle' && night > 0.5 && fireLit() && walk < 0.1 && sect === 3 && outfit !== 'gamer';
+    // aim at wherever the fire really is, with a stick just long enough to reach it
+    camp.getWorldPosition(fireW); const fdx = fireW.x - S.x, fdz = fireW.z, fDist = Math.hypot(fdx, fdz);
+    const roast = S.mode === 'idle' && night > 0.5 && fireLit() && walk < 0.1 && sect === 3 && outfit !== 'gamer' && fDist > 0.5 && fDist < 3.4;
+    if (roast) { const L = clamp(fDist / scale - 0.85, 0.35, 2.4); stickM.scale.y = L; stickM.position.y = -L / 2; mallow.position.y = -L - 0.08; }
     roastStick.visible = roast;
     if (roast) {   // turned toward the fire, stick out over the flames, a slow toasting bob
       roastT += dt; aRx = -1.2 + Math.sin(t * 1.4) * 0.05; aRz = -0.15; aLx = -0.2; aLz = 0.1; hP = 0.18;
@@ -1510,7 +1514,7 @@ function main() {
     // the flip turns around the hips, not the feet, so he never dips into the ground
     rig.position.set(0, bob + flipPivot * (1 - Math.cos(rx)), -flipPivot * Math.sin(rx)); ch.rotation.z = rz + (S.mode === 'air' ? S.spinA : S.spinA);
     // facing: toward the walk direction, toward the camera when still
-    const yawT = S.mode === 'recover' && S.lieA ? S.landYaw * S.down : roast ? -2.0 : (walk > 0.15 ? walkDir * Math.PI / 2 : 0) + ry + (1 - S.spinT) * 0 + S.spinT * Math.PI * 2 * 1;
+    const yawT = S.mode === 'recover' && S.lieA ? S.landYaw * S.down : roast ? Math.atan2(fdx, fdz) : (walk > 0.15 ? walkDir * Math.PI / 2 : 0) + ry + (1 - S.spinT) * 0 + S.spinT * Math.PI * 2 * 1;
     yaw += (yawT - yaw) * damp(walk > 0.15 ? 8 : 6);
     ch.rotation.y = ch.userData.forceYaw ?? yaw;   // forceYaw: debug screenshots only
     // head: look at the cursor when idle
