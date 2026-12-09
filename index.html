@@ -80,6 +80,8 @@
     main { position: relative; z-index: 10; pointer-events: none; }
     @media (max-width: 760px) { main { padding-bottom: 88px; } }
     main .live { pointer-events: auto; }
+    section.contact { padding-bottom: 45vh; }
+    @media (max-width: 760px) { section.contact { padding-bottom: 60vh; } }
     section { min-height: 100vh; padding: clamp(5.5rem, 12vh, 8rem) clamp(1.2rem, 6vw, 6rem) clamp(5.5rem, 12vh, 7rem); display: flex; flex-direction: column; justify-content: center; }
     .col { width: min(600px, 100%); }
     .col.wide { width: min(860px, 100%); }
@@ -149,7 +151,7 @@
     /* ── modal ── */
     .modal-overlay { position: fixed; inset: 0; z-index: 300; display: flex; align-items: center; justify-content: center; padding: clamp(.8rem, 4vw, 3rem); background: rgba(10, 14, 30, .55); opacity: 0; pointer-events: none; transition: opacity .25s; }
     .modal-overlay.open { opacity: 1; pointer-events: auto; }
-    .modal { width: min(720px, 100%); max-height: min(86vh, 880px); overflow-y: auto; padding: clamp(1.3rem, 4vw, 2.2rem); transform: scale(.94); transition: var(--tr), transform .3s cubic-bezier(.34, 1.56, .64, 1); }
+    .modal { background: var(--card, #fffdf6); color: var(--text); box-shadow: -3px 0 0 0 var(--edge), 3px 0 0 0 var(--edge), 0 -3px 0 0 var(--edge), 0 3px 0 0 var(--edge), 8px 8px 0 0 var(--drop); width: min(720px, 100%); max-height: min(86vh, 880px); overflow-y: auto; padding: clamp(1.3rem, 4vw, 2.2rem); transform: scale(.94); transition: var(--tr), transform .3s cubic-bezier(.34, 1.56, .64, 1); }
     .modal-overlay.open .modal { transform: none; }
     .modal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: .8rem; }
     .modal-title { font-family: var(--px); font-weight: 700; font-size: clamp(1.9rem, 5vw, 2.6rem); line-height: 1.05; }
@@ -706,8 +708,8 @@
     const TITLE = { en: 'Johann Patiño — Full-Stack Developer', de: 'Johann Patiño — Full-Stack-Entwickler' };
 
 
-    Object.assign(LANG.en, {"tag.vibecoded": "Human + AI", "proj2.title": "Voxel Meadow Portfolio", "proj2.desc": "This site: a voxel me in a meadow that turns from morning to a starry campfire night as you scroll. Click, drag and play with it.", "proj2.modalDesc": "The site you're on: one HTML file with plain JavaScript and Three.js, no framework and no build step. A detailed voxel version of me walks through a meadow while you scroll, and the day passes with you: morning at the top, golden hour at the projects, sunset at the CV and a starry campfire night with fireflies at the contact. You can click me for emotes (wave, backflip, thumbs-up, laptop), grab and throw me, swap outfits (including a gamer setup with a glowing headset), change the time of day, light the campfire and poke trees, the bunny and the deer. Click the clouds a few times and it starts to rain. The UI is styled like a small pixel game and its colours follow the time of day.", "proj2.tools": "Built together with Claude Code, Anthropic's AI coding agent. I chose the direction (the day-to-night meadow, the character, the toys and the content) and iterated with it through rounds of screenshots and feedback. I want to be upfront that this is a human + AI collaboration, not something I hand-wrote entirely on my own.", "hero.c1": "Java · Spring Boot", "hero.c2": "JavaScript · React · Node", "hero.c3": "Vienna, AT", "tip.me": "Click me · or drag me!", "toy.label": "Toys", "toy.outfit": "Outfit", "toy.time": "Time", "toy.fire": "Fire", "toy.emote": "Emote", "outfit.auto": "Auto", "outfit.casual": "Casual", "outfit.office": "Office", "outfit.hoodie": "Hoodie", "outfit.gamer": "Gamer", "time.auto": "Auto", "time.day": "Day", "time.golden": "Golden", "time.sunset": "Sunset", "time.night": "Night", "contact.copy": "Copy email", "contact.copied": "Copied!", "contact.foot": "The fire is lit. Pull up a log and say hi.", "say.wave": "¡Hola! 👋", "say.rain": "Uh oh… rain! ☔", "say.flip": "Wheee!", "say.thumbs": "Looking good 😉", "say.laptop": "Shipping code… ⌨️", "say.grab": "Whoa!", "say.land": "Hey! Careful 😤", "say.tree": "Leaves everywhere 🍃", "say.bunny": "Run, bunny!", "say.deer": "Oh deer 🦌", "say.outfit.casual": "Weekend mode", "say.outfit.office": "Ready for the stand-up", "say.outfit.hoodie": "Cozy coding", "say.outfit.gamer": "One more game… 🎮"});
-    Object.assign(LANG.de, {"tag.vibecoded": "Mensch + KI", "proj2.title": "Voxel-Wiese Portfolio", "proj2.desc": "Diese Website: ein Voxel-Ich auf einer Wiese, die beim Scrollen vom Morgen zur sternklaren Lagerfeuernacht wird. Klick, zieh und spiel damit.", "proj2.modalDesc": "Die Website, auf der du gerade bist: eine HTML-Datei mit reinem JavaScript und Three.js, kein Framework, kein Build-Schritt. Eine detaillierte Voxel-Version von mir läuft beim Scrollen über eine Wiese, und der Tag vergeht mit: Morgen oben, goldene Stunde bei den Projekten, Sonnenuntergang beim Lebenslauf und eine sternklare Lagerfeuernacht mit Glühwürmchen beim Kontakt. Du kannst mich für Emotes anklicken (Winken, Salto, Daumen hoch, Laptop), mich packen und werfen, Outfits wechseln (auch ein Gamer-Setup mit leuchtendem Headset), die Tageszeit ändern, das Lagerfeuer anzünden und Bäume, den Hasen und das Reh anstupsen. Klick ein paar Mal auf die Wolken, dann fängt es an zu regnen. Die Oberfläche sieht aus wie ein kleines Pixel-Spiel und ihre Farben folgen der Tageszeit.", "proj2.tools": "Gemeinsam mit Claude Code entstanden, dem KI-Coding-Agenten von Anthropic. Ich habe die Richtung vorgegeben (die Wiese von Tag zu Nacht, die Figur, die Spielereien und die Inhalte) und mit ihm über mehrere Runden mit Screenshots und Feedback iteriert. Ich möchte offen sagen: Das ist eine Zusammenarbeit zwischen Mensch und KI, nichts, das ich komplett allein von Hand geschrieben habe.", "hero.c1": "Java · Spring Boot", "hero.c2": "JavaScript · React · Node", "hero.c3": "Wien, AT", "tip.me": "Klick mich · oder zieh mich!", "toy.label": "Spielzeug", "toy.outfit": "Outfit", "toy.time": "Zeit", "toy.fire": "Feuer", "toy.emote": "Emote", "outfit.auto": "Auto", "outfit.casual": "Lässig", "outfit.office": "Büro", "outfit.hoodie": "Hoodie", "outfit.gamer": "Gamer", "time.auto": "Auto", "time.day": "Tag", "time.golden": "Gold", "time.sunset": "Abend", "time.night": "Nacht", "contact.copy": "E-Mail kopieren", "contact.copied": "Kopiert!", "contact.foot": "Das Feuer brennt. Setz dich dazu und sag Hallo.", "say.wave": "¡Hola! 👋", "say.rain": "Oje… Regen! ☔", "say.flip": "Juhuu!", "say.thumbs": "Sieht gut aus 😉", "say.laptop": "Code wird geliefert… ⌨️", "say.grab": "Hoppla!", "say.land": "Hey! Vorsicht 😤", "say.tree": "Überall Blätter 🍃", "say.bunny": "Lauf, Hase!", "say.deer": "Oh, ein Reh 🦌", "say.outfit.casual": "Wochenend-Modus", "say.outfit.office": "Bereit fürs Stand-up", "say.outfit.hoodie": "Gemütlich coden", "say.outfit.gamer": "Nur noch eine Runde… 🎮"});
+    Object.assign(LANG.en, {"tag.vibecoded": "Human + AI", "proj2.title": "Voxel Meadow Portfolio", "proj2.desc": "This site: a voxel me in a meadow that turns from morning to a starry campfire night as you scroll. Click, drag and play with it.", "proj2.modalDesc": "The site you're on: one HTML file with plain JavaScript and Three.js, no framework and no build step. A detailed voxel version of me walks through a meadow while you scroll, and the day passes with you: morning at the top, golden hour at the projects, sunset at the CV and a starry campfire night with fireflies at the contact. You can click me for emotes (wave, backflip, thumbs-up, laptop), grab and throw me, swap outfits (including a gamer setup with a glowing headset), change the time of day, light the campfire, poke the trees and the deer, and make the bunny wiggle. Click the clouds a few times and a thunderstorm rolls in. The UI is styled like a small pixel game and its colours follow the time of day.", "proj2.tools": "Built together with Claude Code, Anthropic's AI coding agent. I chose the direction (the day-to-night meadow, the character, the toys and the content) and iterated with it through rounds of screenshots and feedback. I want to be upfront that this is a human + AI collaboration, not something I hand-wrote entirely on my own.", "hero.c1": "Java · Spring Boot", "hero.c2": "JavaScript · React · Node", "hero.c3": "Vienna, AT", "tip.me": "Click me · or drag me!", "toy.label": "Toys", "toy.outfit": "Outfit", "toy.time": "Time", "toy.fire": "Fire", "toy.emote": "Emote", "outfit.auto": "Auto", "outfit.casual": "Casual", "outfit.office": "Office", "outfit.hoodie": "Hoodie", "outfit.gamer": "Gamer", "time.auto": "Auto", "time.day": "Day", "time.golden": "Golden", "time.sunset": "Sunset", "time.night": "Night", "contact.copy": "Copy email", "contact.copied": "Copied!", "contact.foot": "The fire is lit. Pull up a log and say hi.", "say.wave": "¡Hola! 👋", "say.rain": "Uh oh…", "say.flip": "Wheee!", "say.thumbs": "Looking good 😉", "say.laptop": "Shipping code… ⌨️", "say.grab": "Whoa!", "say.land": "Hey! Careful 😤", "say.tree": "Leaves everywhere 🍃", "say.bunny": "Run, bunny!", "say.deer": "Oh deer 🦌", "say.outfit.casual": "Weekend mode", "say.outfit.office": "Ready for the stand-up", "say.outfit.hoodie": "Cozy coding", "say.outfit.gamer": "One more game… 🎮"});
+    Object.assign(LANG.de, {"tag.vibecoded": "Mensch + KI", "proj2.title": "Voxel-Wiese Portfolio", "proj2.desc": "Diese Website: ein Voxel-Ich auf einer Wiese, die beim Scrollen vom Morgen zur sternklaren Lagerfeuernacht wird. Klick, zieh und spiel damit.", "proj2.modalDesc": "Die Website, auf der du gerade bist: eine HTML-Datei mit reinem JavaScript und Three.js, kein Framework, kein Build-Schritt. Eine detaillierte Voxel-Version von mir läuft beim Scrollen über eine Wiese, und der Tag vergeht mit: Morgen oben, goldene Stunde bei den Projekten, Sonnenuntergang beim Lebenslauf und eine sternklare Lagerfeuernacht mit Glühwürmchen beim Kontakt. Du kannst mich für Emotes anklicken (Winken, Salto, Daumen hoch, Laptop), mich packen und werfen, Outfits wechseln (auch ein Gamer-Setup mit leuchtendem Headset), die Tageszeit ändern, das Lagerfeuer anzünden, Bäume und das Reh anstupsen und den Hasen wackeln lassen. Klick ein paar Mal auf die Wolken, dann zieht ein Gewitter auf. Die Oberfläche sieht aus wie ein kleines Pixel-Spiel und ihre Farben folgen der Tageszeit.", "proj2.tools": "Gemeinsam mit Claude Code entstanden, dem KI-Coding-Agenten von Anthropic. Ich habe die Richtung vorgegeben (die Wiese von Tag zu Nacht, die Figur, die Spielereien und die Inhalte) und mit ihm über mehrere Runden mit Screenshots und Feedback iteriert. Ich möchte offen sagen: Das ist eine Zusammenarbeit zwischen Mensch und KI, nichts, das ich komplett allein von Hand geschrieben habe.", "hero.c1": "Java · Spring Boot", "hero.c2": "JavaScript · React · Node", "hero.c3": "Wien, AT", "tip.me": "Klick mich · oder zieh mich!", "toy.label": "Spielzeug", "toy.outfit": "Outfit", "toy.time": "Zeit", "toy.fire": "Feuer", "toy.emote": "Emote", "outfit.auto": "Auto", "outfit.casual": "Lässig", "outfit.office": "Büro", "outfit.hoodie": "Hoodie", "outfit.gamer": "Gamer", "time.auto": "Auto", "time.day": "Tag", "time.golden": "Gold", "time.sunset": "Abend", "time.night": "Nacht", "contact.copy": "E-Mail kopieren", "contact.copied": "Kopiert!", "contact.foot": "Das Feuer brennt. Setz dich dazu und sag Hallo.", "say.wave": "¡Hola! 👋", "say.rain": "Oje…", "say.flip": "Juhuu!", "say.thumbs": "Sieht gut aus 😉", "say.laptop": "Code wird geliefert… ⌨️", "say.grab": "Hoppla!", "say.land": "Hey! Vorsicht 😤", "say.tree": "Überall Blätter 🍃", "say.bunny": "Lauf, Hase!", "say.deer": "Oh, ein Reh 🦌", "say.outfit.casual": "Wochenend-Modus", "say.outfit.office": "Bereit fürs Stand-up", "say.outfit.hoodie": "Gemütlich coden", "say.outfit.gamer": "Nur noch eine Runde… 🎮"});
     const langBtn = document.getElementById('langBtn');
     let currentLang = 'en';
     function applyLang(lang) {
@@ -957,9 +959,12 @@ function main() {
 
   // ═══════════════════ critters + props (placed in layout()) ═══════════════════
   const bunny = new THREE.Group(); world.add(bunny);
-  vox([[0.5, 0.36, 0.7, 0, 0.18, 0, 0xf4efe6], [0.36, 0.34, 0.34, 0, 0.42, 0.34, 0xf4efe6], [0.08, 0.34, 0.06, -0.09, 0.74, 0.32, 0xf4efe6], [0.08, 0.34, 0.06, 0.09, 0.74, 0.32, 0xf4efe6],
-    [0.04, 0.2, 0.03, -0.09, 0.74, 0.355, 0xf2a0b0], [0.04, 0.2, 0.03, 0.09, 0.74, 0.355, 0xf2a0b0], [0.05, 0.05, 0.03, -0.09, 0.46, 0.52, 0x222222], [0.05, 0.05, 0.03, 0.09, 0.46, 0.52, 0x222222], [0.18, 0.18, 0.16, 0, 0.26, -0.4, 0xffffff]], bunny);
-  bunny.userData = { hop: 0, home: 0, dx: 0, dir: 1, rest: 1, flee: 0 };
+  const bBody = new THREE.Group(); bunny.add(bBody);
+  vox([[0.15, 0.08, 0.26, -0.13, 0.04, -0.12, 0xe9e2d6], [0.15, 0.08, 0.26, 0.13, 0.04, -0.12, 0xe9e2d6], [0.08, 0.1, 0.1, -0.09, 0.05, 0.24, 0xe9e2d6], [0.08, 0.1, 0.1, 0.09, 0.05, 0.24, 0xe9e2d6]], bunny);
+  vox([[0.46, 0.34, 0.62, 0, 0.26, -0.04, 0xf4efe6], [0.36, 0.32, 0.34, 0, 0.5, 0.3, 0xf4efe6], [0.06, 0.05, 0.03, -0.1, 0.54, 0.47, 0x222222], [0.06, 0.05, 0.03, 0.1, 0.54, 0.47, 0x222222], [0.07, 0.05, 0.04, 0, 0.45, 0.48, 0xf2a0b0], [0.1, 0.06, 0.04, -0.15, 0.44, 0.46, 0xf7c9d2], [0.1, 0.06, 0.04, 0.15, 0.44, 0.46, 0xf7c9d2]], bBody);
+  const bEars = [-1, 1].map((sd) => { const g = new THREE.Group(); g.position.set(sd * 0.09, 0.64, 0.27); bBody.add(g); vox([[0.08, 0.36, 0.06, 0, 0.18, 0, 0xf4efe6], [0.04, 0.24, 0.02, 0, 0.18, 0.03, 0xf2a0b0]], g); return g; });
+  const bTail = new THREE.Group(); bTail.position.set(0, 0.32, -0.36); bBody.add(bTail); vox([[0.18, 0.18, 0.14, 0, 0, -0.04, 0xffffff]], bTail);
+  bunny.userData = { home: 0, x: 0, z: -1.8, tx: 0, tz: -1.8, hop: 0, rest: 1, wig: 0, yaw: 0, fx: 0, fz: 0 };
   const deer = new THREE.Group(); world.add(deer);
   const deerNeck = new THREE.Group();
   vox([[1.4, 0.6, 0.55, 0, 1.1, 0, 0xa8693a], [0.16, 0.8, 0.16, -0.5, 0.4, 0.18, 0x8a5530], [0.16, 0.8, 0.16, 0.5, 0.4, 0.18, 0x8a5530], [0.16, 0.8, 0.16, -0.5, 0.4, -0.18, 0x8a5530], [0.16, 0.8, 0.16, 0.5, 0.4, -0.18, 0x8a5530], [0.2, 0.22, 0.2, -0.75, 1.25, 0, 0xf4efe6]], deer);
@@ -1010,6 +1015,14 @@ function main() {
     const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xe2ecff, transparent: true, opacity: 0, depthWrite: false }));
     m.frustumCulled = false; m.visible = false; scene.add(m); return m;
   })();
+  // lightning bolt: a zigzag of thin glowing boxes, rebuilt at a new spot for each strike
+  const bolt = new THREE.Group(); bolt.visible = false; scene.add(bolt);
+  const boltMat = new THREE.MeshBasicMaterial({ color: 0xf4f7ff, fog: false });
+  function makeBolt() {
+    bolt.clear(); let x = (rnd() - 0.5) * 30, y = 26; const z = -45;
+    while (y > GY + 2) { const nx = x + (rnd() - 0.5) * 3, ny = y - 2 - rnd() * 2.5, m = new THREE.Mesh(BOX, boltMat), dx = nx - x, dy = ny - y;
+      m.scale.set(0.35, Math.hypot(dx, dy), 0.35); m.position.set((x + nx) / 2, (y + ny) / 2, z); m.rotation.z = Math.atan2(-dx, dy); bolt.add(m); x = nx; y = ny; }
+  }
   // leaf / dust burst particles (reused)
   const PN = 60, parts = new THREE.InstancedMesh(BOX, lamb(0xffffff), PN), pst = Array.from({ length: PN }, () => ({ life: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), s: 0.1 }));
   parts.frustumCulled = false; scene.add(parts);
@@ -1159,13 +1172,13 @@ function main() {
     if (portrait) {}
     else { heroX = homeX = Math.min(halfW * 0.52, 4.8); heroS = homeS = 0.8; }
     // props sit next to where the character stands at each stop
-    bunny.userData.home = heroX - 2.6; bunny.position.set(bunny.userData.home, GY, -1.6);
+    { const u = bunny.userData; u.home = heroX - 2.4; u.x = u.tx = u.home; } bunny.position.set(bunny.userData.home, GY, -1.8);
     deer.position.set(STEP * 1 + homeX + 3.4, GY, -4.5); deer.rotation.y = -0.4;
     lantern.position.set(STEP * 2 + homeX - 2.2, GY, -2.2);
-    camp.position.set(STEP * 3 + homeX + 1.9, GY, 0.9);
-    tent.position.set(STEP * 3 + homeX + 4.6, GY, -3.2); tent.rotation.y = -0.35;
-    logSeat.position.set(STEP * 3 + homeX + 2.2, GY, -0.7);
-    mailbox.position.set(STEP * 3 + homeX - 2.4, GY, -1.2);
+    camp.position.set(STEP * 3 + homeX - 1.7, GY, -0.2);
+    tent.position.set(STEP * 3 + homeX + 3.6, GY, -3.6); tent.rotation.y = -0.35;
+    logSeat.position.set(STEP * 3 + homeX - 1.6, GY, -1.5);
+    mailbox.position.set(STEP * 3 + homeX + 2, GY, -1.4);
     measure();
   }
   // scroll → stop progress p (0..3) from the real section offsets
@@ -1219,7 +1232,7 @@ function main() {
   const bubbleEl = $('#bubble'), tipEl = $('#tip');
   let bubbleT = 0;
   function say(key, dur = 2.2) { bubbleEl.textContent = T(key); bubbleEl.classList.add('on'); bubbleT = dur; }
-  let tipShown = !reduce, interacted = false;
+  let tipShown = true, interacted = false;
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), hitP = new THREE.Vector3();
   const pickables = () => [...chMeshes, ...trees.map((t) => t.children[0]), bunny, deer, camp, tent, mailbox, ...clouds];
   function pick(cx, cy) {
@@ -1241,7 +1254,7 @@ function main() {
     { k: 'laptop', dur: 3.4, face: 'focus', say: 'say.laptop' },
   ];
   function doEmote(i) {
-    if (S.mode === 'held' || S.mode === 'air') return;
+    if (S.mode !== 'idle' && S.mode !== 'emote') return;
     const e = EMOTES[(i ?? S.emoteIdx++) % EMOTES.length]; S.mode = 'emote'; S.emote = e; S.eT = 0; setFace(e.face); say(e.say, Math.min(e.dur, 2.6));
   }
   function markInteracted() { if (!interacted) { interacted = true; tipEl.classList.remove('on'); } }
@@ -1276,13 +1289,13 @@ function main() {
   });
   function poke(h) {
     if (h.kind === 'tree') { h.o.userData.shake = 1; const p = h.o.getWorldPosition(new THREE.Vector3()); p.y += 2.5 * h.o.scale.y; burst(p, [0x3f9a52, 0x2f7a43, 0x6fbe55], 14, 3, 2); if (rnd() > 0.6) say('say.tree', 1.4); }
-    else if (h.kind === 'bunny') { bunny.userData.flee = 1; bunny.userData.dir = bunny.position.x > ch.position.x + S0() ? 1 : -1; say('say.bunny', 1.4); }
+    else if (h.kind === 'bunny') { bunny.userData.wig = 1.4; bunny.userData.rest = Math.max(bunny.userData.rest, 1.6); }
     else if (h.kind === 'deer') { deer.userData.jump = 1; say('say.deer', 1.4); }
     else if (h.kind === 'fire') toggleFire();
     else if (h.kind === 'mail') { location.href = 'mailto:johann7899@gmail.com'; }
     else if (h.kind === 'cloud') { h.o.userData.puff = 1; const now = performance.now(); cloudHits = now - cloudLast < 4000 ? cloudHits + 1 : 1; cloudLast = now; if (cloudHits >= 5) { cloudHits = 0; rainT = 14; say('say.rain', 2.4); } }
   }
-  let cloudHits = 0, cloudLast = 0, rainT = 0, rainK = 0;
+  let cloudHits = 0, cloudLast = 0, rainT = 0, rainK = 0, boltT = 2, flash = 0;
   const S0 = () => world.position.x;   // world offset (negative as he walks)
 
   // ── toys ──
@@ -1307,14 +1320,14 @@ function main() {
   const clock = new THREE.Clock();
   let pS = pinP ?? scrollP(), worldX = -pS * STEP, walkPh = 0, yaw = 0, lookY = 0, lookP = 0, armSm = [0, 0, 0, 0], idleT = 0;
   const v3 = new THREE.Vector3(), headW = new THREE.Vector3();
-  const md = reduce ? 0 : 1;
+  const md = 1, camMd = reduce ? 0 : 1;   // reduced motion only calms the camera sway
   function frame() {
     const dt = Math.min(clock.getDelta(), 1 / 20), t = clock.elapsedTime;
     wind.value = t * md * (1 + rainK * 1.5);
     const damp = (r) => 1 - Math.exp(-dt * r);
     // ── walking through the world with the scroll ──
     const pT = pinP ?? scrollP();
-    pS += (pT - pS) * (reduce ? 1 : damp(3.2));
+    pS += (pT - pS) * damp(3.2);
     const wx = -pS * STEP, wv = (wx - worldX) / Math.max(dt, 1e-4); worldX = wx;
     world.position.x = wx; far.position.x = wx * 0.25; sky2.position.x = wx * 0.12;
     todNow = timePick === 'auto' ? pS : TIME_ORDER.indexOf(timePick) - 1;
@@ -1331,6 +1344,10 @@ function main() {
       for (let i = 0; i < a.length; i += 6) { let y = a[i + 1] - dt * 24; if (y < GY) { y += 16; if (rnd() > 0.7) burst(v3.set(a[i], GY + 0.05, a[i + 2]), 0xcfe0ff, 1, 0.6, 0.6); } a[i + 1] = y; a[i + 4] = y + 0.45; a[i + 3] = a[i] + 0.06; void top; }
       rain.geometry.attributes.position.needsUpdate = true;
     }
+    if (rainT > 1.5) { boltT -= dt; if (boltT <= 0) { boltT = 3 + rnd() * 4; flash = 1; makeBolt(); if (S.mode === 'idle') { S.mode = 'startle'; S.t = 0; setFace('wow'); } } }
+    flash = Math.max(0, flash - dt * 3.2);
+    bolt.visible = flash > 0.45;
+    if (flash > 0) { const f = flash * flash; hemi.intensity += f * 2.2; skyMat.uniforms.top.value.lerp(cA.setHex(0xdde6ff), f * 0.55); skyMat.uniforms.bot.value.lerp(cA, f * 0.45); cloudMat.color.lerp(cA, f * 0.6); }
     const sect = Math.round(pS);
     if (outPick === 'auto') setOutfit(pS < 0.5 ? 'casual' : pS < 2.55 ? 'office' : 'hoodie'); else setOutfit(outPick);
 
@@ -1361,7 +1378,8 @@ function main() {
           else { S.vy = 0; S.mode = 'recover'; S.t = 0; S.sq = 0.75; setFace('annoyed'); say('say.land', 2); }
         }
         walk = 0;
-      } else if (S.mode === 'recover') { walk = 0; if (S.t > 1.3) { S.mode = 'return'; setFace('neutral'); } }
+      } else if (S.mode === 'recover') { walk = 0; if (S.t > 3.6) { S.mode = 'return'; setFace('neutral'); } }
+      else if (S.mode === 'startle') { walk = 0; S.y = GY + Math.sin(Math.min(S.t / 0.5, 1) * Math.PI) * 0.9; if (S.t > 1.1) { S.mode = 'idle'; setFace('happy'); } }
       else if (S.mode === 'return') {
         const d = hx - S.x; S.x += clamp(d, -3.4 * dt, 3.4 * dt); walk = 1; walkDir = Math.sign(d);
         if (Math.abs(d) < 0.05) { S.mode = 'idle'; setFace('happy'); }
@@ -1385,7 +1403,14 @@ function main() {
     if (rainK > 0.5 && S.mode === 'idle' && walk < 0.1 && outfit !== 'gamer') { aRx = -0.25; aRz = 2.7; aLx = 0; hP = -0.12; }   // hand over the head in the rain
     if (S.mode === 'held') { const sway = Math.sin(t * 9) * 0.3; aLz = -2.6; aRz = 2.6; lL = 0.25 + sway; lR = -0.2 - sway; rz = clamp((ptr.nx * halfW - S.x) * -0.05, -0.4, 0.4); }
     if (S.mode === 'air') { aLz = -2.4; aRz = 2.4; lL = 0.6; lR = -0.4; rz = (rz || 0); }
-    if (S.mode === 'recover') { const k2 = S.t; aRx = -0.6 + Math.sin(k2 * 14) * 0.35; aLx = -0.6 - Math.sin(k2 * 14) * 0.35; hP = 0.25; }
+    if (S.mode === 'recover') {
+      const k2 = S.t, down = 1 - ss(1.5, 2.4, k2);          // 0-1.5s flat on his back, then up slowly, then dust off
+      rx = -1.45 * down * ss(0, 0.25, k2); bob = 0.22 * down;
+      if (k2 < 1.5) { aLz = -1.3; aRz = 1.3; lL = -0.15; lR = 0.25; hP = -0.3; if (k2 > 0.9) eyes.forEach((e) => (e.g.scale.y = 0.15)); }
+      else if (k2 < 2.4) { aLx = aRx = -0.4 * down; lL = 0.9 * down; lR = 0.5 * down; }
+      else { aRx = -0.6 + Math.sin(k2 * 14) * 0.35; aLx = -0.6 - Math.sin(k2 * 14) * 0.35; hP = 0.25; }
+    }
+    if (S.mode === 'startle') { aLz = -2.5; aRz = 2.5; lL = 0.4; lR = -0.3; }
     if (S.mode === 'emote') {
       const e = S.emote.k, u = S.eT;
       if (e === 'wave') { aRz = 2.5 + Math.sin(u * 11) * 0.4; aLx = 0; }
@@ -1423,7 +1448,7 @@ function main() {
     lookY += (lyT + hY - lookY) * damp(10); lookP += (lpT + hP - lookP) * damp(10);
     head.rotation.set(lookP, lookY, Math.sin(t * 1.3) * 0.03 * md);
     // blink
-    const bl = (t % 3.8) < 0.12 ? 0.12 : 1; eyes[0].g.scale.y = bl; if (!(S.mode === 'emote' && S.emote.k === 'thumbs')) eyes[1].g.scale.y = bl;
+    const bl = (t % 3.8) < 0.12 || (S.mode === 'recover' && S.t > 0.9 && S.t < 1.5) ? 0.12 : 1; eyes[0].g.scale.y = bl; if (!(S.mode === 'emote' && S.emote.k === 'thumbs')) eyes[1].g.scale.y = bl;
     torso.scale.y = 0.76 * (1 + Math.sin(t * 1.6) * 0.012 * md);
 
     // ── bubble + tip follow the head ──
@@ -1437,11 +1462,25 @@ function main() {
     trees.forEach((g) => { const u = g.userData; u.shake = Math.max(0, u.shake - dt * 1.4); g.rotation.z = Math.sin(t * 0.9 + u.ph) * 0.012 * md + Math.sin(t * 22) * 0.12 * u.shake * u.shake; });
     clouds.forEach((c) => { c.position.x += c.userData.sp * dt * md; if (c.position.x > 120) c.position.x = -70; c.userData.puff = Math.max(0, c.userData.puff - dt * 2); c.userData.s ??= c.scale.clone(); c.scale.copy(c.userData.s).multiplyScalar(1 + Math.sin(c.userData.puff * Math.PI) * 0.35); });
     birds.forEach((b) => { const u = b.userData; u.t += dt; b.visible = md && todShown < 2.6; b.position.set(-40 + ((u.t * u.sp) % 80), u.y + Math.sin(u.t * 0.7) * 0.8, u.z); const f = Math.sin(u.t * 9) * 0.5; u.w1.rotation.z = f; u.w2.rotation.z = -f; });
-    // bunny: little idle hops, flees when poked
+    // bunny: roams the meadow in little hops; a poke makes it wiggle its ears and tail
     { const u = bunny.userData;
-      if (u.flee > 0) { u.flee -= dt * 0.7; u.dx += u.dir * dt * 5; bunny.position.y = GY + Math.abs(Math.sin(t * 12)) * 0.5; if (u.flee <= 0) { u.dx = 0; } }
-      else if (md) { u.rest -= dt; if (u.rest < 0 && u.hop <= 0) { u.hop = 1; u.dir = rnd() > 0.5 ? 1 : -1; if (Math.abs(u.dx) > 1.5) u.dir = -Math.sign(u.dx); } if (u.hop > 0) { u.hop -= dt * 2.4; const k3 = 1 - Math.max(0, u.hop); u.dx += u.dir * dt * 1.3; bunny.position.y = GY + Math.sin(k3 * Math.PI) * 0.3; if (u.hop <= 0) { u.rest = 0.8 + rnd() * 2; bunny.position.y = GY; } } }
-      bunny.position.x = u.home + u.dx; bunny.rotation.y = u.dir > 0 ? Math.PI / 2 : -Math.PI / 2; }
+      if (u.hop > 0) {
+        u.hop = Math.max(0, u.hop - dt * 2.2); const k3 = 1 - u.hop;
+        u.x = lerp(u.fx, u.hx, k3); u.z = lerp(u.fz, u.hz, k3); bunny.position.y = GY + Math.sin(k3 * Math.PI) * 0.28;
+        bBody.rotation.x = Math.sin(k3 * Math.PI * 2) * 0.18;
+        if (u.hop === 0) { bunny.position.y = GY; bBody.rotation.x = 0; }
+      } else if (u.wig <= 0) {
+        u.rest -= dt;
+        const dx = u.tx - u.x, dz = u.tz - u.z, d = Math.hypot(dx, dz);
+        if (d < 0.1) { if (u.rest < 0) { u.tx = u.home + (rnd() - 0.5) * 9; u.tz = -1.5 - rnd() * 2.2; u.rest = 0; } else bBody.rotation.x = 0.22 * ss(0, 0.3, u.rest) * (0.6 + 0.4 * Math.sin(t * 9)); }   // nibbling
+        else if (u.rest < 0) { const st = Math.min(d, 0.55); u.fx = u.x; u.fz = u.z; u.hx = u.x + (dx / d) * st; u.hz = u.z + (dz / d) * st; u.hop = 1; u.yaw = Math.atan2(dx, dz); if (d - st < 0.1) u.rest = 1 + rnd() * 2.5; }
+      }
+      if (u.wig > 0) { u.wig = Math.max(0, u.wig - dt); const w = ss(0, 0.3, u.wig);
+        bEars[0].rotation.z = (0.35 + Math.sin(t * 20) * 0.45) * w; bEars[1].rotation.z = (-0.35 + Math.sin(t * 20 + 1.5) * 0.45) * w;
+        bBody.rotation.y = Math.sin(t * 24) * 0.3 * w; bTail.position.x = Math.sin(t * 30) * 0.08 * w; bTail.scale.setScalar(1 + 0.25 * w);
+      } else { bEars[0].rotation.z = Math.sin(t * 1.3) * 0.06; bEars[1].rotation.z = -Math.sin(t * 1.1 + 2) * 0.06; bBody.rotation.y *= 0.8; bTail.position.x = 0; bTail.scale.setScalar(1); }
+      let dy = u.yaw - bunny.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); bunny.rotation.y += dy * damp(10);
+      bunny.position.x = u.x; bunny.position.z = u.z; }
     { const u = deer.userData; deerNeck.rotation.z = md ? -0.6 * ss(0.3, 0.6, Math.sin(t * 0.35) * 0.5 + 0.5) : 0; if (u.jump > 0) { u.jump = Math.max(0, u.jump - dt * 1.5); deer.position.y = GY + Math.sin((1 - u.jump) * Math.PI) * 1.4; deerNeck.rotation.z = 0.3; } }
     mailFlag.rotation.z = Math.sin(t * 2) * 0.15 * md;
     // campfire
@@ -1459,7 +1498,7 @@ function main() {
 
     // ── camera: gentle parallax with the pointer ──
     const cx = ptr.has ? ptr.nx * 0.35 : 0, cy = ptr.has ? -ptr.ny * 0.2 : 0;
-    camera.position.set(camBase.x + cx * md, camBase.y + cy * md, camBase.z);
+    camera.position.set(camBase.x + cx * camMd, camBase.y + cy * camMd, camBase.z);
     camera.lookAt(camLook);
     // shadow camera follows the character
     const L = sun.userData.dir || new THREE.Vector3(0.5, 1, 0.6);
@@ -1468,7 +1507,7 @@ function main() {
     renderer.render(scene, camera);
   }
   renderer.setAnimationLoop(frame);
-  if (QS.has('debug')) window.__dbg = { clouds, camera, ch, THREE };
+  if (QS.has('debug')) window.__dbg = { clouds, camera, ch, bunny, THREE };
   document.addEventListener('visibilitychange', () => { renderer.setAnimationLoop(document.hidden ? null : frame); clock.getDelta(); });
 }
 
