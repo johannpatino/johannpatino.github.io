@@ -1175,9 +1175,9 @@ function main() {
     { const u = bunny.userData; u.home = heroX - 2.4; u.x = u.tx = u.home; } bunny.position.set(bunny.userData.home, GY, -1.8);
     deer.position.set(STEP * 1 + homeX + 3.4, GY, -4.5); deer.rotation.y = -0.4;
     lantern.position.set(STEP * 2 + homeX - 2.2, GY, -2.2);
-    camp.position.set(STEP * 3 + homeX - 1.7, GY, -0.2);
+    camp.position.set(STEP * 3 + homeX - 1.7, GY, -1.7);
     tent.position.set(STEP * 3 + homeX + 3.6, GY, -3.6); tent.rotation.y = -0.35;
-    logSeat.position.set(STEP * 3 + homeX - 1.6, GY, -1.5);
+    logSeat.position.set(STEP * 3 + homeX - 1.5, GY, -2.9);
     mailbox.position.set(STEP * 3 + homeX + 2, GY, -1.4);
     measure();
   }
@@ -1249,7 +1249,7 @@ function main() {
   const S = { mode: 'idle', t: 0, vx: 0, vy: 0, x: heroX, y: GY, drag: null, emote: null, eT: 0, emoteIdx: 0, spin: 0, sq: 1, sqV: 0, face: 1 };
   const EMOTES = [
     { k: 'wave', dur: 2.2, face: 'happy', say: 'say.wave' },
-    { k: 'flip', dur: 1.3, face: 'wow', say: 'say.flip' },
+    { k: 'flip', dur: 1.6, face: 'wow', say: 'say.flip' },
     { k: 'thumbs', dur: 2.2, face: 'happy', say: 'say.thumbs' },
     { k: 'laptop', dur: 3.4, face: 'focus', say: 'say.laptop' },
   ];
@@ -1288,9 +1288,9 @@ function main() {
     down = null;
   });
   function poke(h) {
-    if (h.kind === 'tree') { h.o.userData.shake = 1; const p = h.o.getWorldPosition(new THREE.Vector3()); p.y += 2.5 * h.o.scale.y; burst(p, [0x3f9a52, 0x2f7a43, 0x6fbe55], 14, 3, 2); if (rnd() > 0.6) say('say.tree', 1.4); }
+    if (h.kind === 'tree') { h.o.userData.shake = 1; const p = h.o.getWorldPosition(new THREE.Vector3()); p.y += 2.5 * h.o.scale.y; burst(p, [0x3f9a52, 0x2f7a43, 0x6fbe55], 14, 3, 2); }
     else if (h.kind === 'bunny') { bunny.userData.wig = 1.4; bunny.userData.rest = Math.max(bunny.userData.rest, 1.6); }
-    else if (h.kind === 'deer') { deer.userData.jump = 1; say('say.deer', 1.4); }
+    else if (h.kind === 'deer') { deer.userData.jump = 1; }
     else if (h.kind === 'fire') toggleFire();
     else if (h.kind === 'mail') { location.href = 'mailto:johann7899@gmail.com'; }
     else if (h.kind === 'cloud') { h.o.userData.puff = 1; const now = performance.now(); cloudHits = now - cloudLast < 4000 ? cloudHits + 1 : 1; cloudLast = now; if (cloudHits >= 5) { cloudHits = 0; rainT = 14; say('say.rain', 2.4); } }
@@ -1378,7 +1378,7 @@ function main() {
           else { S.vy = 0; S.mode = 'recover'; S.t = 0; S.sq = 0.75; setFace('annoyed'); say('say.land', 2); }
         }
         walk = 0;
-      } else if (S.mode === 'recover') { walk = 0; if (S.t > 3.6) { S.mode = 'return'; setFace('neutral'); } }
+      } else if (S.mode === 'recover') { walk = 0; if (S.t > 5.2) { S.mode = 'return'; setFace('neutral'); } }
       else if (S.mode === 'startle') { walk = 0; S.y = GY + Math.sin(Math.min(S.t / 0.5, 1) * Math.PI) * 0.9; if (S.t > 1.1) { S.mode = 'idle'; setFace('happy'); } }
       else if (S.mode === 'return') {
         const d = hx - S.x; S.x += clamp(d, -3.4 * dt, 3.4 * dt); walk = 1; walkDir = Math.sign(d);
@@ -1396,25 +1396,31 @@ function main() {
     if (S.mode !== 'idle') run = 0;
     walkPh += dt * (7 + 4 * walk + 7 * run) * (walk > 0.02 ? 1 : 0);
     const sw = Math.sin(walkPh) * (0.6 + 0.45 * run) * walk;
-    let lL = sw, lR = -sw, aLx = -sw * (0.8 + 0.6 * run), aRx = sw * (0.8 + 0.6 * run), aLz = 0.12 * run, aRz = -0.12 * run, rx = 0, rz = 0, ry = 0, bob = Math.abs(Math.cos(walkPh)) * (0.07 + 0.12 * run) * walk, hP = -0.1 * run, hY = 0;
+    let flipPivot = 0, lL = sw, lR = -sw, aLx = -sw * (0.8 + 0.6 * run), aRx = sw * (0.8 + 0.6 * run), aLz = 0.12 * run, aRz = -0.12 * run, rx = 0, rz = 0, ry = 0, bob = Math.abs(Math.cos(walkPh)) * (0.07 + 0.12 * run) * walk, hP = -0.1 * run, hY = 0;
     if (run > 0.4 && Math.sin(walkPh) * Math.sin(walkPh - dt * 14) < 0) burst(v3.set(S.x, GY + 0.05, 0.1), [0xd2b27a, 0xc8a66c], 2, 1, 0.8);
     const night = ss(2.4, 3, todShown);
     if (S.mode === 'idle' && night > 0.5 && fireLit() && walk < 0.1 && sect === 3) { aLx = aRx = -1.05; aLz = 0.25; aRz = -0.25; hP = 0.12; }   // warming hands at the fire
-    if (rainK > 0.5 && S.mode === 'idle' && walk < 0.1 && outfit !== 'gamer') { aRx = -0.25; aRz = 2.7; aLx = 0; hP = -0.12; }   // hand over the head in the rain
     if (S.mode === 'held') { const sway = Math.sin(t * 9) * 0.3; aLz = -2.6; aRz = 2.6; lL = 0.25 + sway; lR = -0.2 - sway; rz = clamp((ptr.nx * halfW - S.x) * -0.05, -0.4, 0.4); }
     if (S.mode === 'air') { aLz = -2.4; aRz = 2.4; lL = 0.6; lR = -0.4; rz = (rz || 0); }
     if (S.mode === 'recover') {
-      const k2 = S.t, down = 1 - ss(1.5, 2.4, k2);          // 0-1.5s flat on his back, then up slowly, then dust off
+      const k2 = S.t, down = 1 - 0.55 * ss(1.5, 2.3, k2) - 0.45 * ss(2.8, 3.8, k2);   // flat on his back, sit up, pause, stand, dust off
       rx = -1.45 * down * ss(0, 0.25, k2); bob = 0.22 * down;
       if (k2 < 1.5) { aLz = -1.3; aRz = 1.3; lL = -0.15; lR = 0.25; hP = -0.3; if (k2 > 0.9) eyes.forEach((e) => (e.g.scale.y = 0.15)); }
-      else if (k2 < 2.4) { aLx = aRx = -0.4 * down; lL = 0.9 * down; lR = 0.5 * down; }
+      else if (k2 < 3.8) { aLx = aRx = -0.5 * down; aLz = -0.2; aRz = 0.2; lL = 1.1 * down; lR = 0.8 * down; hP = 0.15 * down; }
       else { aRx = -0.6 + Math.sin(k2 * 14) * 0.35; aLx = -0.6 - Math.sin(k2 * 14) * 0.35; hP = 0.25; }
     }
     if (S.mode === 'startle') { aLz = -2.5; aRz = 2.5; lL = 0.4; lR = -0.3; }
     if (S.mode === 'emote') {
       const e = S.emote.k, u = S.eT;
       if (e === 'wave') { aRz = 2.5 + Math.sin(u * 11) * 0.4; aLx = 0; }
-      if (e === 'flip') { const f = ss(0, 1, u / 1.1); rx = -f * Math.PI * 2; bob = Math.sin(f * Math.PI) * 1.6; const tk = Math.sin(f * Math.PI); lL = lR = tk * 1.4; aLx = aRx = -tk * 1.4; if (u > 1.1) S.sq = Math.min(S.sq, 0.9); }
+      if (e === 'flip') {
+        if (u < 0.28) { const c = Math.sin((u / 0.28) * Math.PI * 0.5); S.sq = Math.min(S.sq, 1 - 0.16 * c); aLx = aRx = 0.9 * c; hP = 0.2 * c; }            // crouch, arms back
+        else if (u < 1.2) { const f = (u - 0.28) / 0.92, tk = Math.sin(f * Math.PI);
+          bob = Math.sin(f * Math.PI) * 2.3; rx = -ss(0.08, 0.92, f) * Math.PI * 2; flipPivot = 1.25;
+          lL = lR = -tk * 1.6; aLx = aRx = -tk * 1.9; aLz = -0.3 * tk; aRz = 0.3 * tk; }
+        else if (!S.flipLanded) { S.flipLanded = true; S.sq = 0.72; burst(v3.set(S.x, GY + 0.05, 0.2), [0xd2b27a, 0xc8a66c], 8, 2, 1); }
+        if (u < 0.3) S.flipLanded = false;
+      }
       if (e === 'thumbs') { aRx = -1.35; aRz = -0.1; arms[1].hand.rotation.z = 1.5; eyes[1].g.scale.y = (u % 1.4) < 0.9 && u > 0.3 ? 0.12 : 1; hY = 0.15; }
       if (e === 'laptop') { aLx = aRx = -1.15 + Math.sin(u * 22) * 0.06; aLz = 0.2; aRz = -0.2; hP = 0.28; aRx += Math.sin(u * 19 + 1) * 0.05; }
     }
@@ -1431,11 +1437,13 @@ function main() {
     // squash spring
     S.sqV += (1 - S.sq) * 200 * dt; S.sqV *= Math.exp(-dt * 12); S.sq += S.sqV * dt;
     rig.scale.set(1 + (1 - S.sq) * 0.5, S.sq, 1 + (1 - S.sq) * 0.5);
-    rig.position.y = bob;
+
     // flip / spin rotations around the hips
     if (S.mode === 'air') S.spinA = (S.spinA || 0) + S.spin * dt; else S.spinA = (S.spinA || 0) * (1 - damp(10));
     S.spinT = Math.max(0, (S.spinT || 0) - dt * 1.6);
-    rig.rotation.x = rx + run * walk * 0.28; ch.rotation.z = rz + (S.mode === 'air' ? S.spinA : S.spinA);
+    rig.rotation.x = rx + run * walk * 0.28;
+    // the flip turns around the hips, not the feet, so he never dips into the ground
+    rig.position.set(0, bob + flipPivot * (1 - Math.cos(rx)), -flipPivot * Math.sin(rx)); ch.rotation.z = rz + (S.mode === 'air' ? S.spinA : S.spinA);
     // facing: toward the walk direction, toward the camera when still
     const yawT = (walk > 0.15 ? walkDir * Math.PI / 2 : 0) + ry + (1 - S.spinT) * 0 + S.spinT * Math.PI * 2 * 1;
     yaw += (yawT - yaw) * damp(walk > 0.15 ? 8 : 6);
