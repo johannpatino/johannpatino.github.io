@@ -762,18 +762,25 @@ const T = (k) => (LANG[currentLang] || LANG.en)[k] || k;
 let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
 const canvas = document.getElementById('scene');
+const soft = (() => {
+  try {
+    const g = document.createElement('canvas').getContext('webgl'), d = g && g.getExtension('WEBGL_debug_renderer_info');
+    const name = d ? g.getParameter(d.UNMASKED_RENDERER_WEBGL) : '';
+    g && g.getExtension('WEBGL_lose_context')?.loseContext();
+    return /swiftshader|llvmpipe|softpipe|software|basic render|microsoft basic/i.test(name);
+  } catch (e) { return false; }
+})();
+const lite = QS.get('q') === 'low' || (soft && QS.get('q') !== 'high');
 let renderer;
-try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { renderer = null; }
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: !lite, powerPreference: 'high-performance' }); } catch (e) { renderer = null; }
 if (!renderer) root.classList.add('no-gl');
 else main();
 
 function main() {
-  const gl = renderer.getContext();
-  const dbg = gl.getExtension('WEBGL_debug_renderer_info');
-  const soft = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : '');
-  const lite = QS.get('q') === 'low' || (soft && QS.get('q') !== 'high');
   const small = innerWidth < 760;
-  const DPR = lite ? 1 : Math.min(devicePixelRatio || 1, small ? 1.5 : 1.75);
+  // software rendering draws a chunky, lower-res frame (upscaled pixelated: it suits the voxel look)
+  const DPR = lite ? 0.6 : Math.min(devicePixelRatio || 1, small ? 1.5 : 1.75);
+  if (lite) canvas.style.imageRendering = 'pixelated';
   renderer.setPixelRatio(DPR);
   renderer.shadowMap.enabled = !lite;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -836,6 +843,16 @@ function main() {
     scene.add(m); return m;
   })();
 
+  const CHUNK = 10;
+  function chunked(geo, mat, items, rs = !lite) {     // items: [Matrix4, Color | null]
+    const buckets = new Map();
+    for (const it of items) { const k = Math.floor((it[0].elements[12] - X0) / CHUNK); if (!buckets.has(k)) buckets.set(k, []); buckets.get(k).push(it); }
+    for (const list of buckets.values()) {
+      const im = new THREE.InstancedMesh(geo, mat, list.length);
+      list.forEach(([m, c], i) => { im.setMatrixAt(i, m); if (c) im.setColorAt(i, c); });
+      im.computeBoundingSphere(); im.receiveShadow = rs; world.add(im);
+    }
+  }
   // ═══════════════════ terrain ═══════════════════
   const X0 = -30, X1 = 84, Z0 = -28, Z1 = 2;
   const heightAt = (x, z) => {
@@ -850,16 +867,14 @@ function main() {
     const n = geo.attributes.position.count, vc = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { const top = geo.attributes.normal.getY(i) > 0.5; const k = top ? [1, 1, 1] : [0.72, 0.6, 0.48]; vc.set(k, i * 3); }
     geo.setAttribute('color', new THREE.BufferAttribute(vc, 3));
-    const im = new THREE.InstancedMesh(geo, lamb(0xffffff, { vertexColors: true }), cols.length);
-    const m4 = new THREE.Matrix4(), c = new THREE.Color();
+    const items = [];
     const grass = [0x6dbf55, 0x78c95e, 0x62b44e, 0x82cf68], path = [0xd2b27a, 0xc8a66c, 0xdcbe88];
-    cols.forEach(([x, z], i) => {
+    cols.forEach(([x, z]) => {
       const h = heightAt(x, z), top = GY + h, bottom = GY - 4;
-      m4.makeScale(1, top - bottom, 1); m4.setPosition(x, (top + bottom) / 2, z); im.setMatrixAt(i, m4);
       const onPath = z >= -1 && z <= 0 && noise(x, 3) > 0.08;
-      c.setHex(onPath ? path[(noise(x, z) * 3) | 0] : grass[(noise(x * 1.3, z * 0.7) * 4) | 0]); im.setColorAt(i, c);
+      items.push([new THREE.Matrix4().makeScale(1, top - bottom, 1).setPosition(x, (top + bottom) / 2, z), new THREE.Color(onPath ? path[(noise(x, z) * 3) | 0] : grass[(noise(x * 1.3, z * 0.7) * 4) | 0])]);
     });
-    im.receiveShadow = !lite; world.add(im);
+    chunked(geo, lamb(0xffffff, { vertexColors: true }), items);
   }
   // flowers + grass tufts: real little voxel models, instanced, swaying in the wind
   const wind = { value: 0 };
@@ -888,7 +903,7 @@ function main() {
       [...stem(0.28), ...petals(0.29, 0xffd23f, 0.065, 0.065), [0.07, 0.06, 0.07, 0, 0.3, 0, 0xff8a1f]],                // buttercup
     ];
     const zOk = (z) => z < -1.35 && z > -8;
-    const nPatch = lite ? 70 : 130;
+    const nPatch = lite ? 45 : 130;
     const placed = kinds.map(() => []);
     for (let i = 0; i < nPatch; i++) {
       const cx = X0 + rnd() * (X1 - X0), cz = -7 + rnd() * 8, k = (rnd() * kinds.length) | 0, n = 4 + ((rnd() * 8) | 0);
@@ -896,24 +911,24 @@ function main() {
     }
     kinds.forEach((parts, k) => {
       const list = placed[k]; if (!list.length) return;
-      const im = new THREE.InstancedMesh(voxGeo(parts), swayMat(), list.length);
-      list.forEach(([x, z], i) => { const s = 1.1 + rnd() * 0.5; q.setFromAxisAngle(up, rnd() * 6.28); m4.compose(pos.set(x, GY, z), q, sc.set(s, s, s)); im.setMatrixAt(i, m4); });
-      im.castShadow = false; im.receiveShadow = !lite; world.add(im);
+      chunked(voxGeo(parts), swayMat(), list.map(([x, z]) => { const s = 1.1 + rnd() * 0.5; q.setFromAxisAngle(up, rnd() * 6.28); return [new THREE.Matrix4().compose(pos.set(x, GY, z), q, sc.set(s, s, s)), null]; }));
     });
     // grass: tufts of 4-5 blades, dark at the root and bright at the tip
     const blade = (x, z, h, lean) => [[0.045, h * 0.5, 0.045, x, h * 0.25, z, 0x3d8a33], [0.04, h * 0.5, 0.04, x + lean, h * 0.75, z, 0x6cc24f]];
-    const tuftGeo = voxGeo([...blade(0, 0, 0.42, 0.01), ...blade(0.07, 0.03, 0.3, 0.03), ...blade(-0.06, 0.02, 0.34, -0.03), ...blade(0.02, -0.06, 0.26, 0), ...blade(-0.03, 0.07, 0.22, -0.02)]);
-    const GN = lite ? 700 : 1600, g = new THREE.InstancedMesh(tuftGeo, swayMat(), GN);
+    const tuftGeo = lite ? voxGeo([...blade(0, 0, 0.42, 0.01), ...blade(0.07, 0.03, 0.3, 0.03), ...blade(-0.06, 0.02, 0.34, -0.03)])
+      : voxGeo([...blade(0, 0, 0.42, 0.01), ...blade(0.07, 0.03, 0.3, 0.03), ...blade(-0.06, 0.02, 0.34, -0.03), ...blade(0.02, -0.06, 0.26, 0), ...blade(-0.03, 0.07, 0.22, -0.02)]);
+    const grassMat = swayMat(), gItems = [];
+    const GN = lite ? 450 : 1600;
     for (let i = 0; i < GN; i++) {
       let x, z; do { x = X0 + rnd() * (X1 - X0); z = -9 + rnd() * 7.6; } while (!zOk(z) && !(z <= -8));
-      const s = 0.55 + rnd() * 0.6; q.setFromAxisAngle(up, rnd() * 6.28); m4.compose(pos.set(x, GY, z), q, sc.set(s, s * (0.7 + rnd() * 0.5), s)); g.setMatrixAt(i, m4);
-      const v = 0.85 + rnd() * 0.25; c.setRGB(v * (0.9 + rnd() * 0.15), v, v * (0.85 + rnd() * 0.1)); g.setColorAt(i, c);
+      const s = 0.55 + rnd() * 0.6; q.setFromAxisAngle(up, rnd() * 6.28); const m = new THREE.Matrix4().compose(pos.set(x, GY, z), q, sc.set(s, s * (0.7 + rnd() * 0.5), s));
+      const v = 0.85 + rnd() * 0.25; gItems.push([m, new THREE.Color(v * (0.9 + rnd() * 0.15), v, v * (0.85 + rnd() * 0.1))]);
     }
-    g.receiveShadow = !lite; world.add(g);
+    chunked(tuftGeo, grassMat, gItems);
     // short lawn in the foreground, kept low so it never hides his shoes
-    const FN = lite ? 260 : 600, f = new THREE.InstancedMesh(tuftGeo, swayMat(), FN);
-    for (let i = 0; i < FN; i++) { const s = 0.3 + rnd() * 0.18; q.setFromAxisAngle(up, rnd() * 6.28); m4.compose(pos.set(X0 + rnd() * (X1 - X0), GY, 0.85 + rnd() * 1.1), q, sc.set(s * 1.4, s, s * 1.4)); f.setMatrixAt(i, m4); const v = 0.9 + rnd() * 0.2; f.setColorAt(i, c.setRGB(v, v, v * 0.9)); }
-    world.add(f);
+    const FN = lite ? 160 : 600, fItems = [];
+    for (let i = 0; i < FN; i++) { const s = 0.3 + rnd() * 0.18; q.setFromAxisAngle(up, rnd() * 6.28); const m = new THREE.Matrix4().compose(pos.set(X0 + rnd() * (X1 - X0), GY, 0.85 + rnd() * 1.1), q, sc.set(s * 1.4, s, s * 1.4)); const v = 0.9 + rnd() * 0.2; fItems.push([m, new THREE.Color(v, v, v * 0.9)]); }
+    chunked(tuftGeo, grassMat, fItems, false);
   }
 
   // ═══════════════════ mountains + clouds ═══════════════════
@@ -1318,11 +1333,23 @@ function main() {
 
   // ═══════════════════ loop ═══════════════════
   const clock = new THREE.Clock();
+  let scaleNow = DPR, slowT = 0, ema = 1 / 60;
+  const minScale = lite ? 0.4 : Math.min(0.75, DPR);
+  function govern(raw, t) {
+    if (t < 2.5 || raw > 0.5) return;                       // skip shader warm-up and tab switches
+    ema += (raw - ema) * 0.08;
+    slowT = ema > 1 / 40 ? slowT + raw : 0;
+    if (slowT < 1.2) return;
+    slowT = 0; ema = 1 / 45;
+    if (scaleNow > minScale + 0.01) { scaleNow = Math.max(minScale, scaleNow * 0.8); renderer.setPixelRatio(scaleNow); renderer.setSize(innerWidth, innerHeight, false); if (scaleNow < 0.9) canvas.style.imageRendering = 'pixelated'; }
+    else if (renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false; blob.visible = true; scene.traverse((o) => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => (m.needsUpdate = true)); }); }
+  }
   let pS = pinP ?? scrollP(), worldX = -pS * STEP, walkPh = 0, yaw = 0, lookY = 0, lookP = 0, armSm = [0, 0, 0, 0], idleT = 0;
   const v3 = new THREE.Vector3(), headW = new THREE.Vector3();
   const md = 1, camMd = reduce ? 0 : 1;   // reduced motion only calms the camera sway
   function frame() {
-    const dt = Math.min(clock.getDelta(), 1 / 20), t = clock.elapsedTime;
+    const raw = clock.getDelta(), dt = Math.min(raw, 1 / 20), t = clock.elapsedTime;
+    govern(raw, t);
     wind.value = t * md * (1 + rainK * 1.5);
     const damp = (r) => 1 - Math.exp(-dt * r);
     // ── walking through the world with the scroll ──
@@ -1378,7 +1405,7 @@ function main() {
           else { S.vy = 0; S.mode = 'recover'; S.t = 0; S.sq = 0.75; setFace('annoyed'); say('say.land', 2); }
         }
         walk = 0;
-      } else if (S.mode === 'recover') { walk = 0; if (S.t > 5.2) { S.mode = 'return'; setFace('neutral'); } }
+      } else if (S.mode === 'recover') { walk = 0; if (S.t > 4.0) { S.mode = 'return'; setFace('neutral'); } }
       else if (S.mode === 'startle') { walk = 0; S.y = GY + Math.sin(Math.min(S.t / 0.5, 1) * Math.PI) * 0.9; if (S.t > 1.1) { S.mode = 'idle'; setFace('happy'); } }
       else if (S.mode === 'return') {
         const d = hx - S.x; S.x += clamp(d, -3.4 * dt, 3.4 * dt); walk = 1; walkDir = Math.sign(d);
@@ -1403,10 +1430,10 @@ function main() {
     if (S.mode === 'held') { const sway = Math.sin(t * 9) * 0.3; aLz = -2.6; aRz = 2.6; lL = 0.25 + sway; lR = -0.2 - sway; rz = clamp((ptr.nx * halfW - S.x) * -0.05, -0.4, 0.4); }
     if (S.mode === 'air') { aLz = -2.4; aRz = 2.4; lL = 0.6; lR = -0.4; rz = (rz || 0); }
     if (S.mode === 'recover') {
-      const k2 = S.t, down = 1 - 0.55 * ss(1.5, 2.3, k2) - 0.45 * ss(2.8, 3.8, k2);   // flat on his back, sit up, pause, stand, dust off
+      const k2 = S.t, down = 1 - ss(1.5, 2.7, k2);   // flat on his back, stand up, dust off
       rx = -1.45 * down * ss(0, 0.25, k2); bob = 0.22 * down;
       if (k2 < 1.5) { aLz = -1.3; aRz = 1.3; lL = -0.15; lR = 0.25; hP = -0.3; if (k2 > 0.9) eyes.forEach((e) => (e.g.scale.y = 0.15)); }
-      else if (k2 < 3.8) { aLx = aRx = -0.5 * down; aLz = -0.2; aRz = 0.2; lL = 1.1 * down; lR = 0.8 * down; hP = 0.15 * down; }
+      else if (k2 < 2.7) { aLx = aRx = -0.5 * down; aLz = -0.2; aRz = 0.2; lL = 1.1 * down; lR = 0.8 * down; hP = 0.15 * down; }
       else { aRx = -0.6 + Math.sin(k2 * 14) * 0.35; aLx = -0.6 - Math.sin(k2 * 14) * 0.35; hP = 0.25; }
     }
     if (S.mode === 'startle') { aLz = -2.5; aRz = 2.5; lL = 0.4; lR = -0.3; }
@@ -1515,7 +1542,7 @@ function main() {
     renderer.render(scene, camera);
   }
   renderer.setAnimationLoop(frame);
-  if (QS.has('debug')) window.__dbg = { clouds, camera, ch, bunny, THREE };
+  if (QS.has('debug')) window.__dbg = { clouds, camera, ch, bunny, THREE, renderer, get scale() { return scaleNow; } };
   document.addEventListener('visibilitychange', () => { renderer.setAnimationLoop(document.hidden ? null : frame); clock.getDelta(); });
 }
 
