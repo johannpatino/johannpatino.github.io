@@ -1009,7 +1009,13 @@ function main() {
     m.userData.ph = Array.from({ length: N }, () => rnd()); camp.add(m); return m;
   })();
   const tent = new THREE.Group(); world.add(tent);
-  { const a = vox([[2.2, 0.12, 2.0, 0, 1.0, 0, 0xe0703a]], tent); a.rotation.z = 0.86; a.position.set(-0.6, 0, 0); const b = vox([[2.2, 0.12, 2.0, 0, 1.0, 0, 0xc75a2a]], tent); b.rotation.z = -0.86; b.position.set(0.6, 0, 0); vox([[0.6, 0.9, 0.05, 0, 0.45, 1.0, 0x3a2416], [0.1, 1.9, 0.1, 0, 0.95, 1.02, 0x6b4426]], tent); }
+  {   // stepped voxel A-frame: layers narrow toward the ridge, darker door stepped the same way on the front
+    const parts = [];
+    for (let k = 0; k < 6; k++) parts.push([2.4 - k * 0.4, 0.3, 2.2, 0, 0.15 + k * 0.3, 0, k % 2 ? 0xc75a2a : 0xe0703a]);
+    for (let k = 0; k < 4; k++) parts.push([0.8 - k * 0.2, 0.3, 0.04, 0, 0.15 + k * 0.3, 1.11, 0x3a2416]);
+    parts.push([2.5, 0.06, 2.3, 0, 0.03, 0, 0x8a5a34], [0.08, 0.5, 0.08, 0, 2.05, 0.9, 0x6b4426], [0.3, 0.18, 0.03, 0.17, 2.2, 0.9, 0xffd23f]);
+    vox(parts, tent);
+  }
   const logSeat = new THREE.Group(); world.add(logSeat); vox([[1.6, 0.36, 0.4, 0, 0.18, 0, 0x7a4e2c], [0.06, 0.38, 0.42, -0.8, 0.18, 0, 0xc59a6a], [0.06, 0.38, 0.42, 0.8, 0.18, 0, 0xc59a6a]], logSeat);
   const lantern = new THREE.Group(); world.add(lantern);
   vox([[0.1, 2.2, 0.1, 0, 1.1, 0, 0x5a3a22], [0.6, 0.08, 0.08, 0.25, 2.15, 0, 0x5a3a22]], lantern);
@@ -1518,7 +1524,7 @@ function main() {
     yaw += (yawT - yaw) * damp(walk > 0.15 ? 8 : 6);
     ch.rotation.y = ch.userData.forceYaw ?? yaw;   // forceYaw: debug screenshots only
     // head: look at the cursor when idle
-    const canLook = ptr.has && (S.mode === 'idle') && walk < 0.2;
+    const canLook = ptr.has && S.mode === 'idle' && walk < 0.2 && !roast && Math.abs(yaw) < 0.6;   // only follow the cursor when facing us
     head.getWorldPosition(headW);
     const lyT = canLook ? clamp(Math.atan2(ptr.nx * halfW * 1.2 - headW.x, 4), -0.7, 0.7) - yaw * 0.6 : 0;
     const lpT = canLook ? clamp(Math.atan2(ptr.ny * halfH * 1.2 + (headW.y - camLook.y), 6), -0.45, 0.45) : 0;
