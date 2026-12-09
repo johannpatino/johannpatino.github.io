@@ -1412,10 +1412,16 @@ function main() {
         if (S.y <= GY) {
           S.y = GY;
           if (S.vy < -6) { S.vy = -S.vy * 0.32; S.vx *= 0.6; S.sq = 0.7; burst(v3.set(S.x, GY + 0.1, 0.3), [0xd2b27a, 0xc8a66c, 0xffffff], 10, 2.5, 1.5); }
-          else { S.vy = 0; S.mode = 'recover'; S.t = 0; S.sq = 0.75; setFace('annoyed'); say('say.land', 2); }
+          else {
+            // keep the way he came down: a tilted landing topples him onto that side, an upright one is a crouch
+            S.spinA = Math.atan2(Math.sin(S.spinA || 0), Math.cos(S.spinA || 0));
+            S.lieA = Math.abs(S.spinA) < 0.5 ? 0 : Math.sign(S.spinA) * Math.PI / 2;
+            S.landYaw = yaw; S.down = 1; S.landEnd = S.lieA ? 4.0 : 2.4;
+            S.vy = 0; S.mode = 'recover'; S.t = 0; S.sq = 0.75; setFace('annoyed'); say('say.land', 2);
+          }
         }
         walk = 0;
-      } else if (S.mode === 'recover') { walk = 0; if (S.t > 4.0) { S.mode = 'return'; setFace('neutral'); } }
+      } else if (S.mode === 'recover') { walk = 0; if (S.t > S.landEnd) { S.mode = 'return'; setFace('neutral'); } }
       else if (S.mode === 'startle') { walk = 0; S.y = GY + Math.sin(Math.min(S.t / 0.5, 1) * Math.PI) * 0.9; if (S.t > 1.1) { S.mode = 'idle'; setFace('happy'); } }
       else if (S.mode === 'return') {
         const d = hx - S.x; S.x += clamp(d, -3.4 * dt, 3.4 * dt); walk = 1; walkDir = Math.sign(d);
@@ -1440,12 +1446,18 @@ function main() {
     if (S.mode === 'held') { const sway = Math.sin(t * 9) * 0.3; aLz = -2.6; aRz = 2.6; lL = 0.25 + sway; lR = -0.2 - sway; rz = clamp((ptr.nx * halfW - S.x) * -0.05, -0.4, 0.4); }
     if (S.mode === 'air') { aLz = -2.4; aRz = 2.4; lL = 0.6; lR = -0.4; rz = (rz || 0); }
     if (S.mode === 'recover') {
-      const k2 = S.t, down = 1 - ss(1.5, 2.7, k2);   // flat on his back, stand up, dust off
-      rx = -1.45 * down * ss(0, 0.25, k2); bob = 0.22 * down;
-      if (k2 < 1.5) { aLz = -1.3; aRz = 1.3; lL = -0.15; lR = 0.25; hP = -0.3; if (k2 > 0.9) eyes.forEach((e) => (e.g.scale.y = 0.15)); }
-      else if (k2 < 2.7) { aLx = aRx = -0.5 * down; aLz = -0.2; aRz = 0.2; lL = 1.1 * down; lR = 0.8 * down; hP = 0.15 * down; }
-      else { aRx = -0.6 + Math.sin(k2 * 14) * 0.35; aLx = -0.6 - Math.sin(k2 * 14) * 0.35; hP = 0.25; }
+      const k2 = S.t;
+      if (S.lieA) {      // lying where he landed, limbs still flung out, then up at a normal pace
+        const down = (S.down = 1 - ss(1.5, 2.7, k2));
+        if (k2 < 2.7) { aLz = -2.4 * down - 0.2 * (1 - down); aRz = 2.4 * down + 0.2 * (1 - down); lL = 0.6 * down; lR = -0.4 * down; hP = -0.2 * down; if (k2 > 0.9 && k2 < 1.5) eyes.forEach((e) => (e.g.scale.y = 0.15)); }
+        else { aRx = -0.6 + Math.sin(k2 * 14) * 0.35; aLx = -0.6 - Math.sin(k2 * 14) * 0.35; hP = 0.25; }
+      } else {           // came down on his feet: wobbly crouch, then dust off
+        S.down = 0;
+        if (k2 < 0.9) { const w = Math.sin(k2 * 9) * (1 - k2 / 0.9); aLz = -0.9 + w * 0.4; aRz = 0.9 + w * 0.4; lL = -0.35; lR = 0.35; hP = 0.2; rz = w * 0.12; }
+        else { aRx = -0.6 + Math.sin(k2 * 14) * 0.35; aLx = -0.6 - Math.sin(k2 * 14) * 0.35; hP = 0.25; }
+      }
     }
+
     if (S.mode === 'startle') { aLz = -2.5; aRz = 2.5; lL = 0.4; lR = -0.3; }
     if (S.mode === 'emote') {
       const e = S.emote.k, u = S.eT;
@@ -1476,13 +1488,18 @@ function main() {
     rig.scale.set(1 + (1 - S.sq) * 0.5, S.sq, 1 + (1 - S.sq) * 0.5);
 
     // flip / spin rotations around the hips
-    if (S.mode === 'air') S.spinA = (S.spinA || 0) + S.spin * dt; else S.spinA = (S.spinA || 0) * (1 - damp(10));
+    if (S.mode === 'air') S.spinA = (S.spinA || 0) + S.spin * dt;
+    else if (S.mode === 'recover' && S.lieA) S.spinA += (S.lieA * S.down - S.spinA) * damp(S.t < 1.5 ? 12 : 7);
+    else S.spinA = (S.spinA || 0) * (1 - damp(10));
+    // spin about the body's middle in the air; lying down, about a point half a body-depth off the ground
+    S.piv = (S.piv ?? 1.3) + ((S.mode === 'recover' && S.lieA ? 0.45 : 1.3) - (S.piv ?? 1.3)) * damp(10);
+    ch.position.x = S.x + S.piv * scale * Math.sin(S.spinA); ch.position.y = S.y + S.piv * scale * (1 - Math.cos(S.spinA));
     S.spinT = Math.max(0, (S.spinT || 0) - dt * 1.6);
     rig.rotation.x = rx + run * walk * 0.28;
     // the flip turns around the hips, not the feet, so he never dips into the ground
     rig.position.set(0, bob + flipPivot * (1 - Math.cos(rx)), -flipPivot * Math.sin(rx)); ch.rotation.z = rz + (S.mode === 'air' ? S.spinA : S.spinA);
     // facing: toward the walk direction, toward the camera when still
-    const yawT = (walk > 0.15 ? walkDir * Math.PI / 2 : 0) + ry + (1 - S.spinT) * 0 + S.spinT * Math.PI * 2 * 1;
+    const yawT = S.mode === 'recover' && S.lieA ? S.landYaw * S.down : (walk > 0.15 ? walkDir * Math.PI / 2 : 0) + ry + (1 - S.spinT) * 0 + S.spinT * Math.PI * 2 * 1;
     yaw += (yawT - yaw) * damp(walk > 0.15 ? 8 : 6);
     ch.rotation.y = ch.userData.forceYaw ?? yaw;   // forceYaw: debug screenshots only
     // head: look at the cursor when idle
