@@ -778,9 +778,8 @@ else main();
 
 function main() {
   const small = innerWidth < 760;
-  // software rendering draws a chunky, lower-res frame (upscaled pixelated: it suits the voxel look)
-  const DPR = lite ? 0.6 : Math.min(devicePixelRatio || 1, small ? 1.5 : 1.75);
-  if (lite) canvas.style.imageRendering = 'pixelated';
+  // software rendering draws a slightly lower-res frame, smoothly upscaled
+  const DPR = QS.has('scale') ? +QS.get('scale') : lite ? 0.75 : Math.min(devicePixelRatio || 1, small ? 1.5 : 1.75);
   renderer.setPixelRatio(DPR);
   renderer.shadowMap.enabled = !lite;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -993,7 +992,9 @@ function main() {
   const flames = [[0.38, 0.5, 0, 0.42, 0, 2], [0.26, 0.42, -0.1, 0.62, 0.06, 1], [0.18, 0.3, 0.08, 0.86, -0.04, 0], [0.14, 0.22, -0.12, 0.4, 0.14, 1]].map(([w, h, x, y, z, mi]) => {
     const m = new THREE.Mesh(BOX, flameMats[mi]); m.scale.set(w, h, w); m.position.set(x, y, z); m.userData = { y, h, ph: rnd() * 6 }; camp.add(m); return m;
   });
-  const fireLight = new THREE.PointLight(0xff9a3c, 0, 14, 1.6); fireLight.position.set(0, 1, 0.4); camp.add(fireLight);
+  const fireLight = new THREE.PointLight(0xff9a3c, 0, 14, 1.6); fireLight.position.set(0, 1, 0.4); if (!lite) camp.add(fireLight);
+  const fireGlow = new THREE.Mesh(new THREE.CircleGeometry(2.6, 24), new THREE.MeshBasicMaterial({ color: 0xff8a3c, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  fireGlow.rotation.x = -Math.PI / 2; fireGlow.position.y = 0.03; fireGlow.visible = lite; camp.add(fireGlow);
   const sparks = (() => {
     const N = 40, p = new Float32Array(N * 3), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
     const m = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffc46b, size: 0.09, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -1097,12 +1098,13 @@ function main() {
   // head (pivot at the neck)
   const head = new THREE.Group(); head.position.set(0, 2.02, 0); rig.add(head);
   bx(0.82, 0.72, 0.7, M.skin, 0, 0.38, 0, head);
-  bx(0.07, 0.17, 0.15, M.skin, -0.445, 0.38, 0.02, head); bx(0.07, 0.17, 0.15, M.skin, 0.445, 0.38, 0.02, head);
+  bx(0.08, 0.17, 0.15, M.skin, -0.475, 0.38, 0.02, head); bx(0.08, 0.17, 0.15, M.skin, 0.475, 0.38, 0.02, head);
   bx(0.86, 0.2, 0.74, M.hair, 0, 0.8, -0.01, head);
   bx(0.24, 0.12, 0.3, M.hair, -0.22, 0.94, 0.02, head); bx(0.22, 0.14, 0.28, M.hair, 0.06, 0.95, -0.04, head); bx(0.18, 0.1, 0.24, M.hair, 0.28, 0.92, 0.06, head);
   bx(0.86, 0.12, 0.1, M.hair, 0, 0.68, 0.33, head); bx(0.26, 0.08, 0.06, M.hair, -0.25, 0.6, 0.35, head);
-  bx(0.07, 0.26, 0.42, M.hair, -0.43, 0.55, 0.02, head); bx(0.07, 0.26, 0.42, M.hair, 0.43, 0.55, 0.02, head);
-  bx(0.84, 0.52, 0.14, M.hair, 0, 0.5, -0.32, head);
+  // sides: full cover behind the ear, a strip above it and a sideburn in front, so no skin gap shows
+  [-1, 1].forEach((sd) => { bx(0.07, 0.5, 0.3, M.hair, sd * 0.43, 0.51, -0.21, head); bx(0.07, 0.29, 0.16, M.hair, sd * 0.43, 0.615, 0.02, head); bx(0.07, 0.42, 0.12, M.hair, sd * 0.43, 0.55, 0.16, head); });
+  bx(0.88, 0.58, 0.14, M.hair, 0, 0.51, -0.32, head);
   const brows = [-1, 1].map((s) => { const g = new THREE.Group(); g.position.set(s * 0.17, 0.53, 0.36); head.add(g); bx(0.22, 0.06, 0.04, M.hair, 0, 0, 0, g); return g; });
   const eyes = [-1, 1].map((s) => {
     const g = new THREE.Group(); g.position.set(s * 0.17, 0.4, 0.355); head.add(g);
@@ -1334,14 +1336,14 @@ function main() {
   // ═══════════════════ loop ═══════════════════
   const clock = new THREE.Clock();
   let scaleNow = DPR, slowT = 0, ema = 1 / 60;
-  const minScale = lite ? 0.4 : Math.min(0.75, DPR);
+  const minScale = QS.has('scale') ? DPR : lite ? 0.6 : Math.min(0.75, DPR);
   function govern(raw, t) {
     if (t < 2.5 || raw > 0.5) return;                       // skip shader warm-up and tab switches
     ema += (raw - ema) * 0.08;
     slowT = ema > 1 / 40 ? slowT + raw : 0;
     if (slowT < 1.2) return;
     slowT = 0; ema = 1 / 45;
-    if (scaleNow > minScale + 0.01) { scaleNow = Math.max(minScale, scaleNow * 0.8); renderer.setPixelRatio(scaleNow); renderer.setSize(innerWidth, innerHeight, false); if (scaleNow < 0.9) canvas.style.imageRendering = 'pixelated'; }
+    if (scaleNow > minScale + 0.01) { scaleNow = Math.max(minScale, scaleNow * 0.8); renderer.setPixelRatio(scaleNow); renderer.setSize(innerWidth, innerHeight, false); }
     else if (renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false; blob.visible = true; scene.traverse((o) => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => (m.needsUpdate = true)); }); }
   }
   let pS = pinP ?? scrollP(), worldX = -pS * STEP, walkPh = 0, yaw = 0, lookY = 0, lookP = 0, armSm = [0, 0, 0, 0], idleT = 0;
@@ -1474,7 +1476,7 @@ function main() {
     // facing: toward the walk direction, toward the camera when still
     const yawT = (walk > 0.15 ? walkDir * Math.PI / 2 : 0) + ry + (1 - S.spinT) * 0 + S.spinT * Math.PI * 2 * 1;
     yaw += (yawT - yaw) * damp(walk > 0.15 ? 8 : 6);
-    ch.rotation.y = yaw;
+    ch.rotation.y = ch.userData.forceYaw ?? yaw;   // forceYaw: debug screenshots only
     // head: look at the cursor when idle
     const canLook = ptr.has && (S.mode === 'idle') && walk < 0.2;
     head.getWorldPosition(headW);
@@ -1522,6 +1524,7 @@ function main() {
     const lit = fireLit() ? 1 : 0;
     flames.forEach((f, i) => { f.visible = !!lit; const u = f.userData; const fl = 0.8 + Math.sin(t * 13 + u.ph) * 0.15 + Math.sin(t * 7.3 + i) * 0.1; f.scale.y = u.h * fl; f.position.y = u.y + (fl - 1) * u.h * 0.5; f.rotation.y = t * (1 + i * 0.3); });
     fireLight.intensity += ((lit ? 14 + Math.sin(t * 17) * 2.5 : 0) - fireLight.intensity) * damp(6);
+    fireGlow.material.opacity = fireLight.intensity / 14 * 0.35;
     sparks.material.opacity = lit * 0.9;
     if (lit && md) { const a = sparks.geometry.attributes.position, ph = sparks.userData.ph; for (let i = 0; i < ph.length; i++) { const r = (t * 0.5 + ph[i]) % 1; a.array[i * 3] = Math.sin(ph[i] * 40 + t) * 0.3 * r; a.array[i * 3 + 1] = 0.5 + r * 2.4; a.array[i * 3 + 2] = Math.cos(ph[i] * 30) * 0.2; } a.needsUpdate = true; }
     // fireflies drift
