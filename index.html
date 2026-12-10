@@ -183,6 +183,7 @@
     .modal-section-label { font-family: var(--px); font-weight: 600; color: var(--acc); margin-bottom: .45rem; }
     .modal-desc { color: var(--mut); font-size: .92rem; margin-bottom: 1.3rem; }
     .modal-gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: .8rem; margin-bottom: 1.3rem; }
+    .modal-clip { width: 100%; margin: 0 0 1.3rem; aspect-ratio: 8 / 5; display: block; background: var(--chip); box-shadow: 0 0 0 2px var(--edge); }
     .modal-shot { aspect-ratio: 16 / 10; display: grid; place-items: center; overflow: hidden; background: var(--chip); box-shadow: 0 0 0 2px var(--edge); font-size: .75rem; color: var(--mut); }
     .modal-shot svg { width: 24px; height: 24px; opacity: .5; }
     .modal-shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; image-rendering: auto; }
@@ -430,6 +431,7 @@
         </button>
       </div>
       <div class="modal-tags" id="modalTags"></div>
+      <div id="modalClip"></div>
       <div class="modal-section-label" data-i18n="modal.about">// about this project</div>
       <p class="modal-desc" id="modalDesc"></p>
       <div class="modal-section-label" id="modalWhyLabel" data-i18n="modal.why">// why this project</div>
@@ -465,6 +467,7 @@
         titleKey: 'proj1.title',
         descKey: 'proj1.modalDesc',
         tags: ['HTML', 'CSS', 'JavaScript'],
+        clip: 'assets/clips/mixturalatina',
         shots: 4,
         shotImages: [
           'assets/screenshots/mixturalatina-home.jpg',
@@ -482,6 +485,7 @@
         toolsKey: 'proj2.tools',
         vibecoded: true,
         tags: ['Three.js', 'WebGL', 'JavaScript'],
+        clip: 'assets/clips/portfolio',
         shots: 0,
         links: [
           { labelKey: 'link.sourceCode', url: 'https://github.com/johannpatino/johannpatino.github.io', icon: 'github' },
@@ -493,6 +497,7 @@
         whyKey: 'proj3.why',
         learnedKey: 'proj3.learned',
         tags: ['Java', 'Spring Boot', 'PostgreSQL', 'Thymeleaf', 'Docker'],
+        clip: 'assets/clips/deliciousnessness',
         shots: 2,
         shotImages: [
           'assets/screenshots/deliciousnessness-recipe-form.png',
@@ -516,6 +521,7 @@
     const modalTitle = document.getElementById('modalTitle');
     const modalTags = document.getElementById('modalTags');
     const modalGallery = document.getElementById('modalGallery');
+    const modalClip = document.getElementById('modalClip');
     const modalGalleryLabel = document.getElementById('modalGalleryLabel');
     const modalDesc = document.getElementById('modalDesc');
     const modalWhy = document.getElementById('modalWhy');
@@ -552,11 +558,17 @@
       modalGallery.style.display = hasShots ? '' : 'none';
       modalGalleryLabel.style.display = hasShots ? '' : 'none';
       const shotImages = proj.shotImages || [];
+      // short silent loop of the real site; reduced-motion users get a paused clip with controls
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const clipHtml = proj.clip ? `<video class="modal-clip" src="${proj.clip}.mp4" poster="${proj.clip}.jpg" muted loop playsinline ${still ? 'controls' : 'autoplay'} preload="${still ? 'none' : 'auto'}" aria-label="${dict['modal.clip'] || ''}: ${dict[proj.titleKey] || ''}"></video>` : '';
+      modalClip.innerHTML = clipHtml;
       modalGallery.innerHTML = Array.from({ length: proj.shots }, (_, i) =>
         shotImages[i]
           ? `<div class="modal-shot modal-shot--img" role="button" tabindex="0" aria-label="${dict['modal.viewLarger'] || ''}"><img src="${shotImages[i]}" alt="${dict[proj.titleKey] || ''} — ${dict['modal.shotPlaceholder']} ${i + 1}" loading="lazy"></div>`
           : `<div class="modal-shot">${shotIcon}<span>${dict['modal.shotPlaceholder']} ${i + 1}</span></div>`
       ).join('');
+      const clipEl = modalClip.querySelector('video');
+      if (clipEl && !still) clipEl.play().catch(() => {});   // autoplay attr alone is flaky on re-render
       modalLinks.innerHTML = proj.links.map(l =>
         `<a class="modal-link" href="${l.url}" target="_blank" rel="noopener noreferrer">${ICONS[l.icon] || ''}${dict[l.labelKey]}</a>`
       ).join('');
@@ -577,6 +589,7 @@
       modalOverlay.classList.remove('open');
       delete modalOverlay.dataset.current;
       document.body.style.overflow = '';
+      modalClip.innerHTML = '';   // stop the clip so it isn't playing (and downloading) in the background
       if (lastFocused && lastFocused.focus) lastFocused.focus();
     }
 
@@ -663,6 +676,7 @@
         'modal.screenshots': '// screenshots',
         'modal.shotPlaceholder': 'Screenshot',
         'modal.viewLarger': 'View screenshot larger',
+        'modal.clip': 'Short clip of the site in use',
         'link.viewSite': 'View site',
         'link.sourceCode': 'Source code',
         'link.readme': 'Read the docs',
@@ -726,6 +740,7 @@
         'modal.screenshots': '// screenshots',
         'modal.shotPlaceholder': 'Screenshot',
         'modal.viewLarger': 'Screenshot vergrößern',
+        'modal.clip': 'Kurzer Clip der Website in Aktion',
         'link.viewSite': 'Seite ansehen',
         'link.sourceCode': 'Quellcode',
         'link.readme': 'Dokumentation',
@@ -812,7 +827,8 @@
     const behind = document.querySelectorAll('main, .dock, .topbar, .skip');
     let lastOut = null;   // the modal's own focus-return runs while the page is still inert, so redo it here
     document.addEventListener('focusin', (e) => { if (!openBox()) lastOut = e.target; });
-    new MutationObserver(() => { const on = !!openBox(); behind.forEach((el) => (el.inert = on)); const a = document.activeElement; if (!on && lastOut && (a === document.body || boxes.some((o) => o.contains(a)))) lastOut.focus(); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    let wasOpen = false;   // act only on open/close: emotes toggle classes too, and a stray focus() could pull the window forward
+    new MutationObserver(() => { const on = !!openBox(); if (on === wasOpen) return; wasOpen = on; behind.forEach((el) => (el.inert = on)); const a = document.activeElement; if (!on && lastOut && (a === document.body || boxes.some((o) => o.contains(a)))) lastOut.focus({ preventScroll: true }); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
     document.addEventListener('keydown', (e) => {
       const box = e.key === 'Tab' && openBox(); if (!box) return;
       const f = [...box.querySelectorAll('a[href], button, [tabindex]:not([tabindex="-1"])')].filter((el) => el.getClientRects().length);
